@@ -13,4 +13,9 @@ Buckets, balance projection, receipt/issue/reservation, FEFO, count, adjustment,
 ## Acceptance
 Concurrent sale last unit; ledger reconciles; no direct quantity edit.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Ledger, balances, cost layers, reservations, first-expiry picking, opening stock, corrections, counts and moves (`src/modules/inventory`, ADR-003).
+
+Not built: Valuation reports come in Phase 07.

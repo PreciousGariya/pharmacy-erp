@@ -1,6 +1,6 @@
 # Phase 01 — Tenant Auth
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 — evidence in docs/PROGRESS.md, design in docs/adr/002-tenancy-and-authorization.md
 
 ## Deliverables
 Tenant/branch, user membership, login/logout, permissions, audit foundation and frontend shell.

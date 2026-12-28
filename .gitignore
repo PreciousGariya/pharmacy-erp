@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+/.cargo/config.local.toml
+/target
+node_modules/
+/frontend/dist/
+*.log
+.DS_Store
+.idea/
+.vscode/
+/frontend/test-results/
+/frontend/playwright-report/
+# Uploaded and exported files hold patient and business data
+/storage/

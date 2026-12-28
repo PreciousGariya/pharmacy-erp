@@ -13,4 +13,7 @@ Batch identity, MFG, expiry raw/normalized, MRP, status and receipt-level cost.
 ## Acceptance
 Invalid expiry or quarantined lot blocked; historical snapshot preserved.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Batch number, expiry as printed and as a date, MRP, selling price, blocking and recall (`src/modules/batches`). Recalling a batch opens a recall that follows it to its buyers (ADR-005).

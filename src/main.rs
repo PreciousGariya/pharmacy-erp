@@ -1,7 +1,9 @@
-//! Framework-neutral bootstrap only. No HTTP server or business services yet.
-mod modules;
+use std::process::ExitCode;
 
-fn main() {
-    println!("Pharmacy ERP skeleton: complete Phase 0 framework validation before implementation.");
-    println!("Planned domains: {}", modules::DOMAIN_NAMES.len());
+// mimalloc handles a server's many small, short-lived allocations across threads faster than the system allocator...
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+fn main() -> ExitCode {
+    app::configure().run()
 }

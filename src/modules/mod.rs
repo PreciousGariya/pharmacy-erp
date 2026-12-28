@@ -1,31 +1,28 @@
-//! Planned module registry; no domain services implemented.
-pub const DOMAIN_NAMES: &[&str] = &[
-    "auth",
-    "tenants",
-    "users",
-    "rbac",
-    "branches",
-    "medicines",
-    "batches",
-    "inventory",
-    "suppliers",
-    "purchases",
-    "warehouse",
-    "stock_transfers",
-    "customers",
-    "pos",
-    "sales",
-    "payments",
-    "accounting",
-    "prescriptions",
-    "expiry",
-    "compliance",
-    "reports",
-    "notifications",
-    "audit",
-    "settings",
-    "hmis",
-    "catalogue",
-    "saas",
-    "ai",
-];
+//! One module per business domain. Directories not declared here are placeholders for later phases.
+pub mod accounting;
+pub mod ai;
+pub mod audit;
+pub mod auth;
+pub mod batches;
+pub mod branches;
+pub mod catalogue;
+pub mod compliance;
+pub mod customers;
+pub mod expiry;
+pub mod hmis;
+pub mod inventory;
+pub mod medicines;
+pub mod notifications;
+pub mod payments;
+pub mod prescriptions;
+pub mod purchases;
+pub mod rbac;
+pub mod reports;
+pub mod saas;
+pub mod sales;
+pub mod stock_transfers;
+pub mod suppliers;
+pub mod tenants;
+pub mod users;
+pub mod wards;
+pub mod warehouse;

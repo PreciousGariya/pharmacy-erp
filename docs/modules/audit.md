@@ -13,4 +13,4 @@ Actor, action, scope, safe diff, timestamp, correlation ID and immutable evidenc
 ## Acceptance
 Privileged access and reversals traceable; no secrets in logs.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. Phase 01 foundation implemented: src/modules/audit/. Each later module records its own events.

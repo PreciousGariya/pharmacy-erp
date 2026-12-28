@@ -13,4 +13,9 @@ Publishing, stock availability, order/pickup workflow, authorized restricted ite
 ## Acceptance
 Cannot bypass pharmacy restrictions or stock reservation rules.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/catalogue` (ADR-008). Staff open a branch's shop and publish medicines. Anyone may order at `/shop/{name}`. An accepted order reserves stock until its time ends; the counter sells it through the normal checkout at `/pos?online=…`.
+
+Not built: delivery, payment in advance, messages to the customer (they look at their link), WhatsApp.

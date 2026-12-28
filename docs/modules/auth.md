@@ -13,4 +13,4 @@ Login, logout, password reset, session revocation, rate limits and MFA policy.
 ## Acceptance
 Credential/session lifecycle and privilege escalation tests.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. Implemented in Phase 01: src/modules/auth/. Open: whether two-factor sign-in is compulsory for privileged users.

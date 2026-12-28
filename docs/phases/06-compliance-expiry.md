@@ -1,6 +1,6 @@
 # Phase 06 — Compliance Expiry
 
-Status: NOT STARTED
+Status: BLOCKED 2026-12-28. Built and tested (results in ../PROGRESS.md); the exit gate waits for a real compliance owner's sign-off.
 
 ## Deliverables
 Verified compliance, prescription upload and pharmacist review, drug registers, expiry alerts, recall, return/disposal, licence and retention.

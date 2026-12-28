@@ -1,6 +1,6 @@
 # Phase 10 — Ai Automation
 
-Status: NOT STARTED
+Status: BLOCKED 2026-12-28. Built and tested with a stand-in for the provider (results in ../PROGRESS.md). The gate asks for measured accuracy, and no real provider is authorized: run `ai:evaluate` once one is.
 
 ## Deliverables
 OCR draft mapping, human approval, forecasts and read-only Report GPT using scoped queries.

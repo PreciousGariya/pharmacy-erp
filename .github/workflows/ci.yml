@@ -1,0 +1,79 @@
+name: CI
+
+on:
+    push:
+        branches: [master]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    checks:
+        runs-on: ubuntu-latest
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: password
+                    MYSQL_DATABASE: pharmacy
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "mysqladmin ping -h 127.0.0.1"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            # Synthetic, throwaway database for this job only.
+            DATABASE_URL: mysql://root:password@127.0.0.1:3306/pharmacy
+        steps:
+            - uses: actions/checkout@v7
+            - uses: dtolnay/rust-toolchain@master
+              with:
+                  toolchain: 1.101.0
+                  components: rustfmt, clippy
+            - run: cargo fmt --check
+            - uses: Swatinem/rust-cache@v2
+            - run: cargo clippy --locked --all-targets -- -D warnings
+            - run: cargo test --locked
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: frontend/package-lock.json
+            - run: npm ci && npm audit && npm run build
+              working-directory: frontend
+            # The runner image includes Chrome. The tests create and seed their own database.
+            - run: echo "APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+            - run: npm run test:e2e
+              working-directory: frontend
+            # Restores what the browser tests left behind, with the key they used.
+            - run: tests/backup.sh
+              env:
+                  MYSQL_PWD: password
+                  MYSQL_RUN: docker exec -i -e MYSQL_PWD ${{ job.services.mysql.id }}
+            - run: cargo install cargo-audit --locked && cargo audit
+
+    # The images, started together as in production and checked from outside.
+    staging:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - run: scripts/staging.sh
+            - run: docker compose --env-file .env.staging -f compose.staging.yaml run --rm api db:seed
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: frontend/package-lock.json
+            - run: npm ci && npx playwright test
+              working-directory: frontend
+              env:
+                  E2E_URL: https://localhost:8443
+            # After the browser tests, which leave scans and exports to back up.
+            - run: tests/staging.sh
+            - if: failure()
+              run: docker compose --env-file .env.staging -f compose.staging.yaml logs --tail 50

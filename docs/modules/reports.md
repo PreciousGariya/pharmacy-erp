@@ -13,4 +13,13 @@ Sales, procurement, stock valuation, expiry, variance, margins, outstanding, GST
 ## Acceptance
 Totals reconcile source postings; export permission, pagination and performance.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/reports` (ADR-006): sales by day, sales and margin by medicine, invoices and credit notes, GST on sales and on purchases, goods received, stock value, expiring stock, stock differences, payments by day, customer and supplier dues, profit and loss, scheduled medicines, audit trail. Exports to CSV and Excel run on the queue.
+
+Ward consumption came with Phase 08.
+
+Not built: sending reports by email, a report builder.
+
+Phase 10: the reorder forecast, which needs `inventory.view` only, and a question that finds a report (ADR-009).

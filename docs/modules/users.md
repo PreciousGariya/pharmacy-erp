@@ -13,4 +13,6 @@ Invitations, membership, disable, branch assignment and profile.
 ## Acceptance
 Disabled membership immediately denied.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. Implemented in Phase 01: src/modules/users/.
+
+Phase 09: a membership can end on a day (`access_until`), for support staff.

@@ -1,6 +1,6 @@
 # Phase 04 — Pos Sales
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 (results in ../PROGRESS.md). Not for real dispensing before the compliance gate.
 
 ## Deliverables
 Real keyboard POS, sale allocations, idempotent atomic checkout, minimum payment record, invoice, hold, returns; enforce expiry, recall and necessary prescription checks early.

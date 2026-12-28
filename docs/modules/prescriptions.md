@@ -13,4 +13,13 @@ Attach/reference prescription; prescriber, pharmacist, review, prescribed/dispen
 ## Acceptance
 Unauthorized or missing required prescription blocked, audit trace.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Recording, verification by a pharmacist, and quantities left to dispense (`src/modules/prescriptions`). The poster of a sale with such a medicine needs `prescriptions.dispense`.
+
+Scans of the original are encrypted files, and each viewing is audited. A branch's rules can limit the age of a prescription (ADR-005).
+
+Not built: Returned goods don’t raise the quantity left.
+
+Phase 10: a new record can be filled in from a scan (ADR-009). A person picks each medicine, the scan is attached, and a pharmacist still verifies it.

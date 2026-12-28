@@ -13,4 +13,13 @@ Fast scan, brand/salt search, unit/batch selector, hold, totals, discount, presc
 ## Acceptance
 Keyboard flow, double-submit protection, server recalculation and receipt.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+The point of sale page and its rules live in `src/modules/sales`; there is no separate `pos` module. Scan or search, packs, discount within the branch limit, holds for 30 minutes, prescription, split payment, change, F2/F8/F9.
+
+Not built: Choosing a batch works through the API but has no button yet. A cash shift belongs to a person; there are no separate counters.
+
+Phase 08: a wholesale customer changes prices and packs, and a hospital's order opens as a cart (`/pos?order=RX-…`). What an inpatient gets goes on the hospital's account.
+
+Phase 09: an accepted online order opens as a cart (`/pos?online=…`) and uses its own reservation.

@@ -1,3 +1,3 @@
 # core
 
-Shared application kernel. Placeholder pending framework selection.
+Shared application kernel. Not implemented yet.

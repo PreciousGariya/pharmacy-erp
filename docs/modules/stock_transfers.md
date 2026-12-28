@@ -13,4 +13,9 @@ Request, approve, dispatch, in transit, partial receipt, variance and reconcilia
 ## Acceptance
 Same transfer cannot be received twice; no destination stock before receipt.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Request, approval, dispatch, receipts in parts, closing short (`src/modules/stock_transfers`).
+
+Not built: Stock on the way is held in `transfer_lots`, not in a stock state.

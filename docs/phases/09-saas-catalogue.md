@@ -1,6 +1,6 @@
 # Phase 09 — Saas Catalogue
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 (results in ../PROGRESS.md). WhatsApp and billing are not built: nobody authorized them.
 
 ## Deliverables
 Tenant provisioning and plans, published catalogue, online ordering, reservations, approved fulfillment; WhatsApp integration if authorized.

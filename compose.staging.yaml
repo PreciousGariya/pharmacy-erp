@@ -1,0 +1,163 @@
+# Staging, laid out like production: docs/DEPLOYMENT.md. Start it with scripts/staging.sh, which writes .env.staging.
+# Made-up data only.
+name: pharmacy-staging
+
+x-service: &service
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: '5' } }
+
+x-app: &app
+    <<: *service
+    image: pharmacy-erp:${VERSION:-staging}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    networks: [database, outside]
+    volumes:
+        - storage:/app/storage
+    # Longer than the 20 seconds that requests get to finish...
+    stop_grace_period: 30s
+    environment: &environment
+        APP_ENV: ${APP_ENV:-staging}
+        APP_NAME: Pharmacy ERP
+        APP_KEY: ${APP_KEY:?run scripts/staging.sh}
+        APP_URL: ${APP_URL:?}
+        DATABASE_URL: mysql://pharmacy_app:${DB_APP_PASSWORD:?}@mysql:3306/${DB_NAME:-pharmacy}
+        # Only Nginx can reach the API...
+        TRUSTED_PROXIES: '*'
+        SESSION_DRIVER: database
+        CACHE_STORE: database
+        QUEUE_CONNECTION: database
+        MAIL_MAILER: ${MAIL_MAILER:-log}
+        MAIL_HOST: ${MAIL_HOST:-}
+        MAIL_PORT: ${MAIL_PORT:-}
+        MAIL_USERNAME: ${MAIL_USERNAME:-}
+        MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+        MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-pharmacy@staging.example}
+        GATEWAY_SANDBOX_SECRET: ${GATEWAY_SANDBOX_SECRET:-}
+
+x-accounts: &accounts
+    image: mysql:8.4
+    entrypoint: /accounts.sh
+    networks: [database]
+    volumes:
+        - ./docker/mysql/accounts.sh:/accounts.sh:ro
+    environment:
+        MYSQL_PWD: ${DB_ROOT_PASSWORD:?}
+        DB_NAME: ${DB_NAME:-pharmacy}
+        DB_MIGRATE_PASSWORD: ${DB_MIGRATE_PASSWORD:?}
+        DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+        DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?}
+
+services:
+    mysql:
+        <<: *service
+        image: mysql:8.4
+        networks: [database]
+        environment:
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+        volumes:
+            - mysql:/var/lib/mysql
+        stop_grace_period: 60s
+        healthcheck:
+            # TCP only answers once initialization has finished...
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent']
+            interval: 3s
+            retries: 40
+
+    accounts:
+        <<: *accounts
+        depends_on:
+            mysql: { condition: service_healthy }
+
+    migrate:
+        <<: *app
+        restart: 'no'
+        command: ['migrate', '--force']
+        environment:
+            <<: *environment
+            DATABASE_URL: mysql://pharmacy_migrate:${DB_MIGRATE_PASSWORD:?}@mysql:3306/${DB_NAME:-pharmacy}
+        depends_on:
+            accounts: { condition: service_completed_successfully }
+
+    rights:
+        <<: *accounts
+        depends_on:
+            migrate: { condition: service_completed_successfully }
+
+    api:
+        <<: *app
+        depends_on: &ready
+            rights: { condition: service_completed_successfully }
+        healthcheck:
+            test:
+                - CMD
+                - bash
+                - -c
+                - >-
+                    exec 3<>/dev/tcp/127.0.0.1/8000 &&
+                    printf 'GET /api/v1/ready HTTP/1.0\r\nHost: %s\r\n\r\n' "$${APP_URL#*://}" >&3 &&
+                    head -n 1 <&3 | grep -q ' 204'
+            interval: 5s
+            timeout: 5s
+            retries: 12
+
+    worker:
+        <<: *app
+        command: ['queue:work']
+        depends_on: *ready
+
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        depends_on: *ready
+
+    web:
+        <<: *service
+        image: pharmacy-erp-web:${VERSION:-staging}
+        cap_drop: [ALL]
+        networks: [outside]
+        ports:
+            - '${LISTEN:-127.0.0.1}:${HTTPS_PORT:-8443}:8443'
+            - '${LISTEN:-127.0.0.1}:${HTTP_PORT:-8088}:8080'
+        environment:
+            APP_URL: ${APP_URL:?}
+        volumes:
+            - ${STATE_DIR:?}/tls:/tls:ro
+        depends_on:
+            api: { condition: service_healthy }
+        healthcheck:
+            test: ['CMD', 'wget', '-q', '--spider', '--no-check-certificate', 'https://127.0.0.1:8443/']
+            interval: 5s
+            retries: 12
+
+    # Runs once and ends: docker compose … run --rm backup
+    backup:
+        image: pharmacy-erp-backup:${VERSION:-staging}
+        profiles: [backup]
+        # Only the application's user may read the files, and somebody else owns the backup folder...
+        cap_drop: [ALL]
+        cap_add: [DAC_OVERRIDE, CHOWN]
+        networks: [database]
+        volumes:
+            - storage:/state:ro
+            - ${STATE_DIR:?}/backups:/backups
+            - ${BACKUP_PUBLIC_KEY:-/dev/null}:/backup.asc:ro
+        environment:
+            MYSQL_PWD: ${DB_BACKUP_PASSWORD:?}
+            BACKUP_DATABASE: ${DB_NAME:-pharmacy}
+            BACKUP_STORAGE: /state/app/private
+            BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-}
+
+networks:
+    # Without a way out or in: only the services here reach MySQL...
+    database:
+        internal: true
+    outside:
+
+volumes:
+    mysql:
+    # A restore goes into a new volume and a new database. These two settings switch to them...
+    storage:
+        name: ${STORAGE_VOLUME:-pharmacy-staging_storage}
