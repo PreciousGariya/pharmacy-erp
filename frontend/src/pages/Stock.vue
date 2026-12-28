@@ -5,7 +5,7 @@ import ListState from '@/components/ListState.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -149,11 +149,11 @@ async function openHistory(balance: Balance) {
                     <TableCell class="font-medium">{{ row.medicine }}</TableCell>
                     <TableCell>
                         {{ row.batch_no }}
-                        <Badge v-if="row.batch_status !== 'active'" variant="destructive">{{ words(row.batch_status) }}</Badge>
+                        <StatusBadge v-if="row.batch_status !== 'active'" :status="row.batch_status" />
                     </TableCell>
                     <TableCell>
                         {{ formatDate(row.expires_on) }}
-                        <Badge v-if="row.expires_on < now" variant="destructive">Expired</Badge>
+                        <StatusBadge v-if="row.expires_on < now" status="expired" />
                     </TableCell>
                     <TableCell>{{ row.location }}</TableCell>
                     <TableCell>{{ words(row.bucket) }}</TableCell>

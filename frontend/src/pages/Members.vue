@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import ErrorNote from '@/components/ErrorNote.vue';
 import FormField from '@/components/FormField.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -118,7 +118,7 @@ async function submit() {
     <p role="status" class="text-sm" :class="{ 'mb-4': notice }">{{ notice }}</p>
     <ErrorNote :message="list.error.value" />
     <p v-if="!members && list.busy.value" role="status">Loading members…</p>
-    <div v-if="members" class="rounded-lg border bg-card">
+    <div v-if="members" class="panel">
         <Table>
             <TableHeader>
                 <TableRow>
@@ -140,9 +140,7 @@ async function submit() {
                         <span v-else class="text-muted-foreground">No roles: can’t open anything</span>
                     </TableCell>
                     <TableCell>
-                        <Badge :variant="member.status === 'active' ? 'secondary' : 'outline'">
-                            {{ member.status === 'active' ? 'Active' : 'Disabled' }}
-                        </Badge>
+                        <StatusBadge :status="member.status" />
                         <span v-if="member.expires_at" class="block text-xs text-muted-foreground">Until {{ formatTime(member.expires_at, zone) }}</span>
                     </TableCell>
                     <TableCell class="text-right">

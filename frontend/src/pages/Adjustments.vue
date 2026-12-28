@@ -8,7 +8,7 @@ import ModalForm from '@/components/ModalForm.vue';
 import OpeningStockImport from '@/components/OpeningStockImport.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { formatTime, optional, words } from '@/lib/format';
@@ -179,7 +179,7 @@ async function decide(adjustment: Adjustment, approve: boolean) {
                 <div>
                     <h2 class="font-medium">
                         {{ words(item.kind) }} {{ item.id }}
-                        <Badge :variant="item.status === 'submitted' ? 'default' : 'secondary'">{{ words(item.status) }}</Badge>
+                        <StatusBadge :status="item.status" />
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         {{ formatTime(item.created_at, session.context!.tenant.timezone) }}, {{ item.location }}. {{ item.reason }}

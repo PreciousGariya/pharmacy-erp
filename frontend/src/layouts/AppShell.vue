@@ -1,48 +1,15 @@
 <script setup lang="ts">
-import {
-    ArrowLeftRight,
-    BadgeCheck,
-    BookLock,
-    BookOpen,
-    Boxes,
-    BedDouble,
-    Building,
-    Building2,
-    ChartColumn,
-    CalendarClock,
-    ClipboardCheck,
-    ClipboardList,
-    Contact,
-    Factory,
-    FileHeart,
-    HeartPulse,
-    House,
-    IndianRupee,
-    LogOut,
-    MapPin,
-    Megaphone,
-    Menu,
-    PackageCheck,
-    Pill,
-    Plug,
-    Receipt,
-    ReceiptText,
-    ScanBarcode,
-    ScanText,
-    ScrollText,
-    Server,
-    ShieldCheck,
-    ShoppingBag,
-    Store,
-    Users,
-    Wallet,
-} from '@lucide/vue';
-import { computed, nextTick, ref, watch } from 'vue';
+import { ChevronDown, LogOut, Menu, Pill, Search, X } from '@lucide/vue';
+import { useStorage } from '@vueuse/core';
+import { nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import CommandPalette from '@/components/CommandPalette.vue';
 import ErrorNote from '@/components/ErrorNote.vue';
 import { Button } from '@/components/ui/button';
+import { useNav } from '@/lib/nav';
 import { useRequest } from '@/lib/request';
-import { allowed, buyers, cashiers, connectors, inspectors, readers, sellers, shopkeepers, wardStaff } from '@/router';
+import { toast } from '@/lib/toast';
+import { allowed } from '@/router';
 import { useSession } from '@/stores/session';
 
 const route = useRoute();
@@ -52,49 +19,22 @@ const { busy, error, run } = useRequest();
 const menuOpen = ref(false);
 const main = ref<HTMLElement>();
 
-const links = computed(() =>
-    [
-        { to: '/', label: 'Home', icon: House },
-        { to: '/pos', label: 'Point of sale', icon: ScanBarcode, here: 'sales.post' },
-        { to: '/sales', label: 'Sales', icon: Receipt, here: sellers },
-        { to: '/online-orders', label: 'Online orders', icon: ShoppingBag, here: 'sales.post' },
-        { to: '/customers', label: 'Customers', icon: Contact, here: sellers },
-        { to: '/cash-shifts', label: 'Cash shifts', icon: Wallet, here: cashiers },
-        { to: '/prescriptions', label: 'Prescriptions', icon: FileHeart, here: 'prescriptions.view' },
-        { to: '/register', label: 'Register', icon: BookLock, here: 'prescriptions.view' },
-        { to: '/patients', label: 'Hospital patients', icon: HeartPulse, here: 'prescriptions.view' },
-        { to: '/wards', label: 'Wards', icon: BedDouble, here: wardStaff },
-        { to: '/medicines', label: 'Medicines', icon: Pill, here: 'medicines.view' },
-        { to: '/stock', label: 'Stock', icon: Boxes, here: 'inventory.view' },
-        { to: '/expiry', label: 'Expiry and low stock', icon: CalendarClock, here: 'inventory.view' },
-        { to: '/recalls', label: 'Recalls', icon: Megaphone, here: 'inventory.view' },
-        { to: '/adjustments', label: 'Counts and corrections', icon: ClipboardCheck, here: 'inventory.view' },
-        { to: '/locations', label: 'Locations', icon: MapPin, here: 'inventory.view' },
-        { to: '/transfers', label: 'Transfers', icon: ArrowLeftRight, here: 'inventory.view' },
-        { to: '/suppliers', label: 'Suppliers', icon: Factory, here: buyers },
-        { to: '/purchase-orders', label: 'Purchase orders', icon: ClipboardList, here: buyers },
-        { to: '/goods-receipts', label: 'Goods received', icon: PackageCheck, here: buyers },
-        {
-            to: '/supplier-invoices',
-            label: 'Supplier invoices',
-            icon: ReceiptText,
-            here: ['purchase.create', 'finance.cost.view'],
-        },
-        { to: '/payments', label: 'Payments', icon: IndianRupee, here: 'payments.approve' },
-        { to: '/books', label: 'Books', icon: BookOpen, here: 'payments.approve' },
-        { to: '/reports', label: 'Reports', icon: ChartColumn, here: readers },
-        { to: '/compliance', label: 'Compliance', icon: BadgeCheck, here: inspectors },
-        { to: '/online-shop', label: 'Online shop', icon: Store, here: shopkeepers },
-        { to: '/integrations', label: 'Hospital systems', icon: Plug, here: connectors },
-        { to: '/assistant', label: 'Assistant', icon: ScanText, permission: 'integration.manage' },
-        { to: '/company', label: 'Company', icon: Building, permission: 'branches.manage' },
-        { to: '/branches', label: 'Branches', icon: Building2, permission: 'branches.manage' },
-        { to: '/members', label: 'Members', icon: Users, permission: 'users.manage' },
-        { to: '/roles', label: 'Roles', icon: ShieldCheck, permission: 'users.manage' },
-        { to: '/audit', label: 'Audit trail', icon: ScrollText, permission: 'audit.view' },
-        { to: '/platform', label: 'Service', icon: Server, platform: true },
-    ].filter(allowed),
-);
+const groups = useNav();
+const searching = ref(false);
+/** The groups this person folded away, remembered on this device. */
+const folded = useStorage<string[]>('folded-menu', []);
+const fold = (label: string) =>
+    (folded.value = folded.value.includes(label)
+        ? folded.value.filter((item) => item !== label)
+        : [...folded.value, label]);
+
+const initials = (name = '') =>
+    name
+        .split(/\s+/)
+        .map((word) => word[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase();
 
 // Screen reader and keyboard users start at the new page, not back at the menu...
 watch(
@@ -129,16 +69,19 @@ const selected = (event: Event) => Number((event.target as HTMLSelectElement).va
     >
         Skip to content
     </a>
-    <div class="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
-        <aside class="print:hidden border-b bg-card md:border-b-0 md:border-r">
-            <div class="flex h-14 items-center justify-between px-4">
-                <span class="flex min-w-0 items-center gap-2 font-semibold text-primary">
+    <div class="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside class="border-b bg-card md:sticky md:top-0 md:flex md:h-screen md:flex-col md:border-b-0 md:border-r print:hidden">
+            <div class="flex h-14 shrink-0 items-center justify-between gap-2 px-4 md:border-b">
+                <span class="flex min-w-0 items-center gap-2.5 font-semibold">
                     <img
                         v-if="session.context?.logo_id"
                         :src="`/api/v1/company/logos/${session.context.logo_id}`"
                         alt=""
-                        class="size-8 rounded bg-white object-contain"
+                        class="size-8 shrink-0 rounded-md bg-white object-contain"
                     />
+                    <span v-else class="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+                        <Pill class="size-4" aria-hidden="true" />
+                    </span>
                     <span class="truncate">{{ session.context?.logo_id ? session.context.tenant.name : 'Pharmacy ERP' }}</span>
                 </span>
                 <Button
@@ -150,27 +93,52 @@ const selected = (event: Event) => Number((event.target as HTMLSelectElement).va
                     :aria-expanded="menuOpen"
                     @click="menuOpen = !menuOpen"
                 >
-                    <Menu />
+                    <X v-if="menuOpen" />
+                    <Menu v-else />
                 </Button>
             </div>
-            <nav id="navigation" aria-label="Main" class="p-2 md:block" :class="menuOpen ? 'block' : 'hidden'">
-                <ul class="grid gap-1">
-                    <li v-for="link in links" :key="link.to">
-                        <RouterLink
-                            :to="link.to"
-                            class="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
-                            exact-active-class="bg-accent font-medium text-accent-foreground"
-                        >
-                            <component :is="link.icon" class="size-4" aria-hidden="true" />
-                            {{ link.label }}
-                        </RouterLink>
-                    </li>
-                </ul>
+            <nav id="navigation" aria-label="Main" class="overflow-y-auto p-3 md:block md:flex-1" :class="menuOpen ? 'block' : 'hidden'">
+                <div v-for="group in groups" :key="group.label" class="mb-2">
+                    <button
+                        v-if="group.label"
+                        type="button"
+                        class="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+                        :aria-expanded="!folded.includes(group.label)"
+                        @click="fold(group.label)"
+                    >
+                        {{ group.label }}
+                        <ChevronDown class="size-3.5 transition-transform" :class="{ '-rotate-90': folded.includes(group.label) }" aria-hidden="true" />
+                    </button>
+                    <ul v-show="!folded.includes(group.label)" class="grid gap-0.5">
+                        <li v-for="link in group.links" :key="link.to">
+                            <RouterLink
+                                :to="link.to"
+                                class="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm hover:bg-secondary"
+                                :active-class="link.to === '/' ? '' : 'bg-accent font-medium text-accent-foreground'"
+                                exact-active-class="bg-accent font-medium text-accent-foreground"
+                            >
+                                <component :is="link.icon" class="size-4 shrink-0" aria-hidden="true" />
+                                {{ link.label }}
+                            </RouterLink>
+                        </li>
+                    </ul>
+                </div>
             </nav>
         </aside>
 
         <div class="min-w-0">
-            <header class="flex min-h-14 print:hidden flex-wrap items-center gap-3 border-b bg-card px-4 py-2">
+            <header class="z-20 flex min-h-14 flex-wrap items-center gap-3 border-b bg-card px-4 py-2 md:sticky md:top-0 md:px-6 print:hidden">
+                <button
+                    v-if="session.context"
+                    type="button"
+                    class="flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm text-muted-foreground hover:border-input md:w-64"
+                    aria-keyshortcuts="Control+K"
+                    @click="searching = true"
+                >
+                    <Search class="size-4" aria-hidden="true" />
+                    Jump to…
+                    <kbd class="ml-auto hidden rounded border bg-card px-1.5 text-xs md:block" aria-hidden="true">Ctrl K</kbd>
+                </button>
                 <template v-if="session.context">
                     <label v-if="session.me!.tenants.length > 1" class="flex items-center gap-2 text-sm">
                         <span class="sr-only">Organization</span>
@@ -185,9 +153,8 @@ const selected = (event: Event) => Number((event.target as HTMLSelectElement).va
                             </option>
                         </select>
                     </label>
-                    <span v-else class="text-sm font-medium">{{ session.context.tenant.name }}</span>
                     <label v-if="session.context.branches.length" class="flex items-center gap-2 text-sm">
-                        <span class="text-muted-foreground">Branch</span>
+                        <span class="text-muted-foreground max-sm:sr-only">Branch</span>
                         <select
                             class="select"
                             :value="session.context.branch_id"
@@ -200,22 +167,29 @@ const selected = (event: Event) => Number((event.target as HTMLSelectElement).va
                         </select>
                     </label>
                 </template>
-                <div class="ml-auto flex items-center gap-3">
-                    <RouterLink to="/security" class="text-sm underline underline-offset-4">
-                        <span class="sr-only">Security settings of </span>{{ session.me?.user.name }}
+                <div class="ml-auto flex items-center gap-2">
+                    <RouterLink to="/security" class="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary">
+                        <span class="grid size-7 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground" aria-hidden="true">
+                            {{ initials(session.me?.user.name) }}
+                        </span>
+                        <span class="sr-only">Security settings of </span><span class="max-sm:sr-only">{{ session.me?.user.name }}</span>
                     </RouterLink>
-                    <Button variant="outline" size="sm" :disabled="busy" @click="signOut">
-                        <LogOut aria-hidden="true" /> Sign out
+                    <Button variant="ghost" size="sm" :disabled="busy" @click="signOut">
+                        <LogOut aria-hidden="true" /> <span class="max-sm:sr-only">Sign out</span>
                     </Button>
                 </div>
             </header>
+            <CommandPalette v-if="session.context" v-model:open="searching" />
+            <div role="status" class="pointer-events-none fixed right-4 bottom-4 z-50 print:hidden">
+                <p v-if="toast" class="rounded-lg bg-foreground px-4 py-3 text-sm text-background shadow-lg">{{ toast }}</p>
+            </div>
 
-            <main id="content" ref="main" tabindex="-1" class="p-4 outline-none md:p-6 print:p-0">
+            <main id="content" ref="main" tabindex="-1" class="mx-auto max-w-7xl p-4 outline-none md:p-8 print:max-w-none print:p-0">
                 <ErrorNote :message="error" class="mb-4" />
-                <!-- A new tenant or branch starts the page over, so no earlier data stays on screen... -->
+                <!-- A new tenant, branch or search from the menu starts the page over, so no earlier data stays on screen... -->
                 <RouterView
                     v-if="session.context || route.meta.platform || route.path === '/security'"
-                    :key="`${session.context?.tenant.id}:${session.context?.branch_id}`"
+                    :key="`${session.context?.tenant.id}:${session.context?.branch_id}:${route.query.search ?? ''}`"
                 />
                 <template v-else>
                     <h1 class="text-2xl font-semibold">No access yet</h1>

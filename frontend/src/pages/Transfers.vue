@@ -7,10 +7,10 @@ import MedicinePicker from '@/components/MedicinePicker.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { api, newKey } from '@/lib/api';
-import { formatTime, optional, words } from '@/lib/format';
+import { formatTime, optional } from '@/lib/format';
 import { useList } from '@/lib/list';
 import { useRequest } from '@/lib/request';
 import type { Bucket, Location, Medicine } from '@/lib/types';
@@ -151,7 +151,7 @@ async function submitClose() {
                 <div>
                     <h2 class="font-medium">
                         {{ transfer.number }}: {{ transfer.from_branch }} to {{ transfer.to_branch }}
-                        <Badge variant="secondary">{{ words(transfer.status) }}</Badge>
+                        <StatusBadge :status="transfer.status" />
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         {{ formatTime(transfer.created_at, session.context!.tenant.timezone) }}<template v-if="transfer.notes">. {{ transfer.notes }}</template>

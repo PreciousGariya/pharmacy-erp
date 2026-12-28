@@ -68,7 +68,7 @@ async function submit() {
     </PageHeader>
     <ErrorNote :message="list.error.value" />
     <p v-if="!roles && list.busy.value" role="status">Loading roles…</p>
-    <ul v-if="roles" class="divide-y rounded-lg border bg-card">
+    <ul v-if="roles" class="divide-y panel">
         <li v-for="role in roles" :key="role.id" class="flex items-start justify-between gap-4 p-4">
             <div>
                 <h2 class="font-medium">{{ role.name }}</h2>

@@ -41,12 +41,12 @@ async function save() {
         description="A language model that fills in forms for people to check. It never saves, orders, dispenses or approves anything."
     />
     <ErrorNote :message="error" class="mb-4" />
-    <p v-if="provider === null" class="rounded-lg border bg-card p-6">
+    <p v-if="provider === null" class="panel p-6">
         This server has no assistant. Its operator can set one up.
     </p>
     <form v-else-if="provider" class="grid max-w-2xl gap-4" @submit.prevent="save">
         <p>What is sent goes to <strong class="font-medium">{{ provider }}</strong>. The audit trail shows who sent something and when, not what.</p>
-        <fieldset class="divide-y rounded-lg border bg-card">
+        <fieldset class="divide-y panel">
             <legend class="sr-only">What it may do</legend>
             <label v-for="job in jobs" :key="job.key" class="flex gap-3 p-4">
                 <input v-model="settings[job.key]" type="checkbox" class="mt-1 size-4 shrink-0 accent-primary" :aria-describedby="`${job.key}-sends`" @change="saved = false" />

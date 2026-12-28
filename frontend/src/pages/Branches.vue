@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import ErrorNote from '@/components/ErrorNote.vue';
 import FormField from '@/components/FormField.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -85,7 +85,7 @@ async function submit() {
     </PageHeader>
     <ErrorNote :message="list.error.value" />
     <p v-if="!branches && list.busy.value" role="status">Loading branches…</p>
-    <div v-if="branches" class="rounded-lg border bg-card">
+    <div v-if="branches" class="panel">
         <Table>
             <TableHeader>
                 <TableRow>
@@ -102,9 +102,7 @@ async function submit() {
                     <TableCell>{{ branch.name }}</TableCell>
                     <TableCell class="whitespace-normal">{{ branch.address ?? '—' }}</TableCell>
                     <TableCell>
-                        <Badge :variant="branch.status === 'active' ? 'secondary' : 'outline'">
-                            {{ branch.status === 'active' ? 'Active' : 'Inactive' }}
-                        </Badge>
+                        <StatusBadge :status="branch.status" />
                     </TableCell>
                     <TableCell class="text-right">
                         <Button variant="outline" size="sm" :aria-label="`Edit ${branch.name}`" @click="edit(branch)">

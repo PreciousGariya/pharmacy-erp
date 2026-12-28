@@ -73,7 +73,7 @@ async function turnOff() {
 
 <template>
     <PageHeader title="Security" description="A code from your phone, as well as your password, to sign in." />
-    <div class="grid max-w-lg gap-4 rounded-lg border bg-card p-5">
+    <div class="grid max-w-lg gap-4 panel p-5">
         <ErrorNote :message="error" />
         <p v-if="!state && !locked && busy" role="status">Loading…</p>
 

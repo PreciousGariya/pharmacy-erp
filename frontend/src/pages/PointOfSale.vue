@@ -407,8 +407,8 @@ onBeforeUnmount(() => {
         <section aria-label="Cart" class="grid content-start gap-4">
             <div ref="picker"><MedicinePicker label="Scan or search" @select="add" /></div>
             <ErrorNote :message="pricing.error.value" />
-            <p v-if="!cart.length" class="rounded-lg border bg-card p-6 text-center text-muted-foreground">The cart is empty.</p>
-            <ul v-else class="divide-y rounded-lg border bg-card">
+            <p v-if="!cart.length" class="panel p-6 text-center text-muted-foreground">The cart is empty.</p>
+            <ul v-else class="divide-y panel">
                 <li v-for="(entry, index) in cart" :key="`${entry.medicine.id}-${index}`" class="p-3">
                     <fieldset class="grid gap-3 sm:grid-cols-[1fr_9rem_5rem_6rem_6rem_auto] sm:items-end">
                         <legend class="contents">
@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
             </ul>
             <section v-if="holds.length" aria-labelledby="held-title">
                 <h2 id="held-title" class="mb-2 font-medium">On hold</h2>
-                <ul class="divide-y rounded-lg border bg-card">
+                <ul class="divide-y panel">
                     <li v-for="held in holds" :key="held.id" class="flex items-center gap-2 p-3 text-sm">
                         <span class="grow">{{ held.label }}, until {{ formatTime(held.expires_at, zone) }}</span>
                         <Button size="sm" variant="outline" :aria-label="`Resume ${held.label}`" :disabled="holdId === held.id" @click="resume(held)">
@@ -459,7 +459,7 @@ onBeforeUnmount(() => {
             </section>
         </section>
 
-        <form class="grid content-start gap-4 rounded-lg border bg-card p-4" aria-label="Payment" @submit.prevent="pay">
+        <form class="grid content-start gap-4 panel p-4" aria-label="Payment" @submit.prevent="pay">
             <dl class="grid grid-cols-2 gap-1 text-sm tabular-nums [&>dd]:text-right">
                 <dt>Discount</dt>
                 <dd>{{ money(quote?.discount) }}</dd>

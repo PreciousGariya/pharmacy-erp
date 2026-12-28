@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import FormField from '@/components/FormField.vue';
 import ListState from '@/components/ListState.vue';
 import ModalForm from '@/components/ModalForm.vue';
@@ -18,7 +19,7 @@ const session = useSession();
 const mayEdit = session.here('sales.create') || session.here('payments.approve');
 const mayGiveTerms = session.here('payments.approve');
 const mayOpen = session.here('payments.collect') || session.here('payments.approve');
-const search = ref('');
+const search = ref(String(useRoute().query.search ?? ''));
 const list = useList<Customer>(() => `/customers?search=${encodeURIComponent(search.value)}`);
 const { items, next, busy, error } = list;
 const save = useRequest();

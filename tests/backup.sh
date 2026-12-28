@@ -12,7 +12,8 @@ cd "$(dirname "$0")/.."
 source=${1:-pharmacy_e2e}
 target=pharmacy_rehearsal
 read -ra run <<<"${MYSQL_RUN:-}"
-mysql() { "${run[@]}" mysql -N "$@" </dev/null; }
+# `env` finds the program, never this function...
+mysql() { "${run[@]}" env mysql -N "$@" </dev/null; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
 
 work=$(mktemp -d)

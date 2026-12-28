@@ -47,7 +47,7 @@ const says: Record<Order['status'], (order: Order) => string> = {
         <template v-if="order">
             <p role="status" class="rounded-md border border-primary bg-card p-4">{{ says[order.status](order) }}</p>
             <p v-if="order.reason">Reason: {{ order.reason }}</p>
-            <section class="rounded-lg border bg-card p-4 text-sm" aria-label="What you asked for">
+            <section class="panel p-4 text-sm" aria-label="What you asked for">
                 <ul class="grid gap-1">
                     <li v-for="(item, index) in order.items" :key="index">
                         {{ item.quantity }} × {{ packName({ name: item.unit_name, quantity: item.unit_quantity }) }} {{ item.medicine }}

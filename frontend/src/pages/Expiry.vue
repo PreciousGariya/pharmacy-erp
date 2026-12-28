@@ -5,11 +5,11 @@ import ListState from '@/components/ListState.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
-import { formatDate, money, optional, today, words } from '@/lib/format';
+import { formatDate, money, optional, today } from '@/lib/format';
 import { useList } from '@/lib/list';
 import { useRequest } from '@/lib/request';
 import type { Batch, Bucket } from '@/lib/types';
@@ -121,8 +121,8 @@ async function submit() {
                     </TableCell>
                     <TableCell>
                         {{ formatDate(row.expires_on) }}
-                        <Badge v-if="row.expires_on < now" variant="destructive">Expired</Badge>
-                        <Badge v-if="row.batch_status !== 'active'" variant="secondary">{{ words(row.batch_status) }}</Badge>
+                        <StatusBadge v-if="row.expires_on < now" status="expired" />
+                        <StatusBadge v-if="row.batch_status !== 'active'" :status="row.batch_status" />
                     </TableCell>
                     <TableCell>{{ row.location }}, {{ row.bucket }}</TableCell>
                     <TableCell class="text-right tabular-nums">{{ row.quantity }} {{ row.base_unit }}</TableCell>

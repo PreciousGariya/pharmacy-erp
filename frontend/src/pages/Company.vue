@@ -82,7 +82,7 @@ function choose(event: Event) {
     <ErrorNote :message="load.error.value" />
     <p v-if="!loaded && load.busy.value" role="status">Loading…</p>
     <div v-if="loaded" class="grid max-w-3xl gap-6">
-        <section aria-labelledby="logo-heading" class="rounded-lg border bg-card p-4 md:p-6">
+        <section aria-labelledby="logo-heading" class="panel p-4 md:p-6">
             <h2 id="logo-heading" class="font-semibold">Logo</h2>
             <div class="mt-4 flex flex-wrap items-center gap-6">
                 <div class="grid size-28 shrink-0 place-items-center rounded-md border bg-white p-2 text-sm text-neutral-600">
@@ -102,7 +102,7 @@ function choose(event: Event) {
         </section>
 
         <form class="grid gap-6" @submit.prevent="submit">
-            <section aria-labelledby="details-heading" class="rounded-lg border bg-card p-4 md:p-6">
+            <section aria-labelledby="details-heading" class="panel p-4 md:p-6">
                 <h2 id="details-heading" class="font-semibold">Details</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <FormField v-model="form.name" label="Company name" maxlength="255" required :errors="save.fields.value.name" />
@@ -114,7 +114,7 @@ function choose(event: Event) {
                 </div>
             </section>
 
-            <section aria-labelledby="tax-heading" class="rounded-lg border bg-card p-4 md:p-6">
+            <section aria-labelledby="tax-heading" class="panel p-4 md:p-6">
                 <h2 id="tax-heading" class="font-semibold">Tax and registration</h2>
                 <p class="mt-1 text-sm text-muted-foreground">
                     We check how these numbers are written, not whether they are registered to you.
@@ -126,7 +126,7 @@ function choose(event: Event) {
                 </div>
             </section>
 
-            <section aria-labelledby="invoice-heading" class="rounded-lg border bg-card p-4 md:p-6">
+            <section aria-labelledby="invoice-heading" class="panel p-4 md:p-6">
                 <h2 id="invoice-heading" class="font-semibold">Invoice</h2>
                 <label :for="noteId" class="mt-4 block text-sm font-medium">Note at the end of each invoice</label>
                 <textarea
@@ -134,7 +134,7 @@ function choose(event: Event) {
                     v-model="form.invoice_note"
                     rows="3"
                     maxlength="500"
-                    class="mt-1.5 w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                    class="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm"
                     placeholder="Your return terms, or a thank-you"
                 />
             </section>

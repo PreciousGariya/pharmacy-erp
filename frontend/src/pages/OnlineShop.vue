@@ -63,7 +63,7 @@ async function publish(id: number, published: boolean) {
     <ErrorNote :message="error" class="mb-4" />
     <template v-if="data">
         <p v-if="!data.in_plan" class="mb-4 max-w-xl rounded-md border bg-card p-3 text-sm">Your plan has no online shop, so it’s closed.</p>
-        <form v-if="mayManage" class="mb-8 grid max-w-xl gap-4 rounded-lg border bg-card p-4" aria-label="Shop settings" @submit.prevent="submit">
+        <form v-if="mayManage" class="mb-8 grid max-w-xl gap-4 panel p-4" aria-label="Shop settings" @submit.prevent="submit">
             <ErrorNote :message="save.error.value" />
             <FormField
                 v-model="form.slug"

@@ -9,10 +9,10 @@ import MedicineChoice from '@/components/MedicineChoice.vue';
 import MedicinePicker from '@/components/MedicinePicker.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { api, newKey } from '@/lib/api';
-import { formatDate, optional, words } from '@/lib/format';
+import { formatDate, optional } from '@/lib/format';
 import { useList } from '@/lib/list';
 import { useRequest } from '@/lib/request';
 import type { Medicine, Prescription } from '@/lib/types';
@@ -142,7 +142,7 @@ async function decide(prescription: Prescription, verify: boolean) {
                 <div>
                     <h2 class="font-medium">
                         {{ prescription.number }}, {{ prescription.patient_name }}
-                        <Badge :variant="prescription.status === 'recorded' ? 'default' : 'secondary'">{{ words(prescription.status) }}</Badge>
+                        <StatusBadge :status="prescription.status" />
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         {{ prescription.prescriber_name }}<template v-if="prescription.prescriber_registration"> ({{ prescription.prescriber_registration }})</template>,

@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import ErrorNote from '@/components/ErrorNote.vue';
 import FormField from '@/components/FormField.vue';
 import ListState from '@/components/ListState.vue';
 import ModalForm from '@/components/ModalForm.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import MedicineImport from '@/components/MedicineImport.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
@@ -18,7 +19,7 @@ import type { Classification, Medicine } from '@/lib/types';
 import { useSession } from '@/stores/session';
 
 const session = useSession();
-const search = ref('');
+const search = ref(String(useRoute().query.search ?? ''));
 const list = useList<Medicine>(() => `/medicines?search=${encodeURIComponent(search.value)}`);
 const { items, next, busy, error } = list;
 const save = useRequest();
@@ -180,9 +181,7 @@ async function submit() {
                 <TableRow v-for="medicine in items" :key="medicine.id">
                     <TableCell>
                         <span class="font-medium">{{ medicine.name }}</span>
-                        <Badge v-if="medicine.status === 'discontinued'" variant="outline" class="ml-2">
-                            Discontinued
-                        </Badge>
+                        <StatusBadge v-if="medicine.status === 'discontinued'" class="ml-2" status="discontinued" />
                         <div class="text-xs text-muted-foreground">
                             {{ medicine.sku }}<template v-if="medicine.manufacturer"> · {{ medicine.manufacturer }}</template>
                         </div>
@@ -194,9 +193,7 @@ async function submit() {
                         {{ medicine.units.map(packName).join(', ') }}
                     </TableCell>
                     <TableCell>
-                        <Badge :variant="medicine.classification === 'unclassified' ? 'destructive' : 'secondary'">
-                            {{ words(medicine.classification) }}
-                        </Badge>
+                        <StatusBadge :status="medicine.classification" />
                         <span v-if="medicine.prescription_required" class="ml-1 text-xs">Rx</span>
                     </TableCell>
                     <TableCell>{{ medicine.gst_rate ? `${medicine.gst_rate}%` : 'Not set' }}</TableCell>

@@ -10,10 +10,11 @@ import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
 import SupplierSelect from '@/components/SupplierSelect.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api, newKey } from '@/lib/api';
-import { formatTime, money, optional, packName, words } from '@/lib/format';
+import { formatTime, money, optional, packName } from '@/lib/format';
 import { useList } from '@/lib/list';
 import { useRequest } from '@/lib/request';
 import type { Bucket, GoodsReceipt, Location, Medicine, PurchaseOrder } from '@/lib/types';
@@ -255,7 +256,7 @@ async function submitReturn() {
                 <div>
                     <h2 class="font-medium">
                         {{ receipt.number }}, {{ receipt.supplier }}
-                        <Badge :variant="receipt.status === 'draft' ? 'default' : 'secondary'">{{ words(receipt.status) }}</Badge>
+                        <StatusBadge :status="receipt.status" />
                         <Badge v-if="receipt.purchase_invoice_id" variant="outline" class="ml-1">Invoiced</Badge>
                     </h2>
                     <p class="text-sm text-muted-foreground">

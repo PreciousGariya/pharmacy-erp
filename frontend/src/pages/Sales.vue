@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import FormField from '@/components/FormField.vue';
 import ListState from '@/components/ListState.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -11,7 +12,7 @@ import type { SaleSummary } from '@/lib/types';
 import { useSession } from '@/stores/session';
 
 const session = useSession();
-const search = ref('');
+const search = ref(String(useRoute().query.search ?? ''));
 const list = useList<SaleSummary>(() => `/sales?search=${encodeURIComponent(search.value)}`);
 const { items, next, busy, error } = list;
 onMounted(list.load);

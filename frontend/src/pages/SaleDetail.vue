@@ -100,7 +100,7 @@ const print = () => window.print();
         <ErrorNote :message="error" />
         <p v-if="busy && !sale" role="status">Loading…</p>
     </div>
-    <article v-if="sale" class="max-w-md rounded-lg border bg-card p-4 text-sm print:max-w-full print:rounded-none print:border-0 print:p-0" aria-label="Receipt">
+    <article v-if="sale" class="max-w-md panel p-4 text-sm print:max-w-full print:rounded-none print:border-0 print:p-0" aria-label="Receipt">
         <header class="text-center">
             <img v-if="company?.logo_id" :src="`/api/v1/company/logos/${company.logo_id}`" alt="" class="mx-auto mb-2 max-h-16 max-w-48 object-contain" />
             <h2 class="text-base font-semibold">{{ company?.name ?? session.context!.tenant.name }}</h2>

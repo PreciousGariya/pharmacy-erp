@@ -8,10 +8,10 @@ import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
 import SupplierSelect from '@/components/SupplierSelect.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { api, newKey } from '@/lib/api';
-import { formatTime, money, optional, packName, words } from '@/lib/format';
+import { formatTime, money, optional, packName } from '@/lib/format';
 import { useList } from '@/lib/list';
 import { useRequest } from '@/lib/request';
 import type { Medicine, PurchaseOrder } from '@/lib/types';
@@ -92,7 +92,7 @@ async function decide(order: PurchaseOrder, status: PurchaseOrder['status']) {
                 <div>
                     <h2 class="font-medium">
                         {{ order.number }}, {{ order.supplier }}
-                        <Badge :variant="order.status === 'submitted' ? 'default' : 'secondary'">{{ words(order.status) }}</Badge>
+                        <StatusBadge :status="order.status" />
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         {{ formatTime(order.created_at, session.context!.tenant.timezone) }}<template v-if="order.notes">. {{ order.notes }}</template>

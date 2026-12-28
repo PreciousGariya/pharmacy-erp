@@ -6,7 +6,7 @@ import ListState from '@/components/ListState.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
@@ -145,7 +145,7 @@ async function submit() {
             <h2 id="plans-title" class="text-lg font-semibold">Plans</h2>
             <Button size="sm" variant="outline" @click="start('plan')">Add plan</Button>
         </div>
-        <ul class="divide-y rounded-lg border bg-card text-sm">
+        <ul class="divide-y panel text-sm">
             <li v-for="item in plans" :key="item.id" class="flex items-center gap-3 p-3">
                 <p class="grow">
                     <strong class="font-medium">{{ item.name }}</strong>
@@ -180,7 +180,7 @@ async function submit() {
                 <TableRow v-for="item in items" :key="item.id">
                     <TableCell>
                         <span class="font-medium">{{ item.name }}</span>
-                        <Badge v-if="item.status === 'suspended'" variant="destructive" class="ml-2">Suspended</Badge>
+                        <StatusBadge v-if="item.status === 'suspended'" class="ml-2" status="suspended" />
                         <span class="block text-xs text-muted-foreground">{{ item.slug }}, {{ item.mode }}</span>
                     </TableCell>
                     <TableCell>{{ planOf(item.plan_id) }}<span v-if="item.ends_on" class="block text-xs text-muted-foreground">Until {{ formatDate(item.ends_on) }}</span></TableCell>

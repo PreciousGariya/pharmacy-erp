@@ -6,7 +6,7 @@ import ListState from '@/components/ListState.vue';
 import MedicinePicker from '@/components/MedicinePicker.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { formatTime } from '@/lib/format';
@@ -121,7 +121,7 @@ async function setCode(code: string, medicine_id: number | null) {
                 <div class="grow">
                     <h2 class="font-medium">
                         {{ integration.name }}
-                        <Badge v-if="integration.status === 'revoked'" variant="outline">Revoked</Badge>
+                        <StatusBadge v-if="integration.status === 'revoked'" status="revoked" />
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         Key {{ integration.key_id }}. {{ integration.heard_at ? `Last message ${formatTime(integration.heard_at, zone)}` : 'No message yet' }}
@@ -140,7 +140,7 @@ async function setCode(code: string, medicine_id: number | null) {
         <h2 id="codes-title" class="font-medium">What the codes of {{ mapping.name }} mean</h2>
         <p class="mb-3 text-sm text-muted-foreground">An order with a code that isn’t here is refused. A pharmacist sets them, because a wrong one dispenses a wrong medicine.</p>
         <ErrorNote :message="map.error.value" class="mb-3" />
-        <ul v-if="codes?.length" class="mb-4 divide-y rounded-lg border bg-card text-sm">
+        <ul v-if="codes?.length" class="mb-4 divide-y panel text-sm">
             <li v-for="item in codes" :key="item.code" class="flex items-center gap-3 p-3">
                 <span class="grow"><strong class="font-medium">{{ item.code }}</strong> is {{ item.medicine }}, set by {{ item.mapped_by }}</span>
                 <Button v-if="mayMap && mapping.status === 'active'" size="sm" variant="ghost" :aria-label="`Forget ${item.code}`" @click="setCode(item.code, null)">Forget</Button>

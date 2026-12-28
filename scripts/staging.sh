@@ -35,6 +35,9 @@ fi
 # Nginx runs as another user, and may read only this folder...
 chmod 755 "$state/tls" && chmod 644 "$state/tls"/*.pem
 
+# Compose prefers the shell's variables to the file's: after `. ./.env` staging would get development's secrets...
+while IFS='=' read -r name _; do unset "$name"; done <$env
+
 version=$(value VERSION)
 for target in app web backup; do
     suffix=-$target

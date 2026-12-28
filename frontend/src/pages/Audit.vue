@@ -39,7 +39,7 @@ onMounted(load);
     />
     <ErrorNote :message="error" />
     <p v-if="!events && busy" role="status">Loading events…</p>
-    <div v-if="events" class="rounded-lg border bg-card">
+    <div v-if="events" class="panel">
         <Table>
             <TableHeader>
                 <TableRow>

@@ -122,8 +122,8 @@ async function order() {
                     <FormField v-model="search" class="grow" label="Search" type="search" placeholder="Name or salt" />
                     <Button type="submit" variant="outline" :disabled="busy">Search</Button>
                 </form>
-                <p v-if="!offers.length" class="rounded-lg border bg-card p-5 text-sm">Nothing found.</p>
-                <ul v-else class="divide-y rounded-lg border bg-card">
+                <p v-if="!offers.length" class="panel p-5 text-sm">Nothing found.</p>
+                <ul v-else class="divide-y panel">
                     <li v-for="offer in offers" :key="offer.medicine_id" class="p-4">
                         <h3 class="font-medium">
                             {{ offer.name }} <Badge v-if="offer.needs_prescription" variant="outline">Bring your prescription</Badge>
@@ -143,7 +143,7 @@ async function order() {
                 </ul>
                 <Button v-if="next" variant="outline" class="mt-4" :disabled="busy" @click="load(next)">Show more</Button>
             </section>
-            <form class="grid content-start gap-4 rounded-lg border bg-card p-4" aria-label="Your order" @submit.prevent="order">
+            <form class="grid content-start gap-4 panel p-4" aria-label="Your order" @submit.prevent="order">
                 <h2 class="text-lg font-semibold">Your order</h2>
                 <p v-if="!basket.length" class="text-sm text-muted-foreground">Nothing yet.</p>
                 <template v-else>

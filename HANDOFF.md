@@ -10,7 +10,7 @@
 - Take `Tenancy` as a handler argument: it is the only source of a tenant or branch ID. Call `require` or `require_in`, filter by `tenant_id`, and return 404 for another tenant's record (ADR-002).
 - Tenant-owned tables have composite `(tenant_id, x_id)` foreign keys.
 - Record an audit event with `tenancy.event(...)` in the same transaction as the change.
-- New pages: a route with a `permission` in `frontend/src/router.ts` and a menu link in `AppShell.vue`.
+- New pages: a route with a `permission` in `frontend/src/router.ts` and a menu link in `frontend/src/lib/nav.ts`. Use `PageHeader`, `ListState`, `ModalForm` and `StatusBadge` (docs/UI_UX_GUIDELINES.md, "Implemented").
 
 - Stock changes only through `modules/inventory` (ADR-003): begin a posting with `lock_medicines`, then `receive`, `issue` or `relocate`. End each stock test with `reconcile`.
 - A command that must happen once takes an `IdempotencyKey` and runs in `shared::idempotency::once`. In the frontend, make the key when the form opens and keep it until the command succeeds.
@@ -48,6 +48,12 @@ Settle the open decisions. What can be built without them, in this order:
 - Not built: billing for plans, delivery of online orders, SMS, WhatsApp and email alerts, approval of a changed medicine class.
 
 ## Log
+**2026-12-29 · Claude Code · Clearer, easier UI**
+- Outcome: grouped menu, "Jump to…" with Ctrl+K, a home page with real sales figures, shortcuts and a setup guide, one colour per status, clearer lists, forms and sign-in.
+- Files: frontend/src, frontend/e2e/shell.spec.ts, scripts/staging.sh, tests/backup.sh and docs.
+- Migrations: none.
+- Results: see docs/PROGRESS.md.
+
 **2026-12-29 · Claude Code · Opening stock import, company profile, CI fixes**
 - Outcome: opening stock from a CSV file through the usual approval; company name, logo, address and tax numbers on receipts, copied into each sale.
 - Fixed: without `DB_CONNECTION` the app used the framework's default connection, which lacks our transaction isolation. GitHub's first run found it. `mysql` is now the default in code.

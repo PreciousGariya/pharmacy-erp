@@ -2,9 +2,9 @@
 import { onMounted } from 'vue';
 import ListState from '@/components/ListState.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatTime, words } from '@/lib/format';
+import { formatTime } from '@/lib/format';
 import { useList } from '@/lib/list';
 import type { RecallSummary } from '@/lib/types';
 import { useSession } from '@/stores/session';
@@ -36,7 +36,7 @@ onMounted(list.load);
                     <TableCell>{{ recall.notice ?? '—' }}</TableCell>
                     <TableCell class="whitespace-normal">{{ recall.reason }}</TableCell>
                     <TableCell>{{ formatTime(recall.created_at, session.context!.tenant.timezone) }}</TableCell>
-                    <TableCell><Badge :variant="recall.status === 'open' ? 'default' : 'secondary'">{{ words(recall.status) }}</Badge></TableCell>
+                    <TableCell><StatusBadge :status="recall.status" /></TableCell>
                 </TableRow>
             </TableBody>
         </Table>

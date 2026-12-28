@@ -187,7 +187,19 @@ Status keys: NOT STARTED / IN PROGRESS / BLOCKED / VERIFIED.
   | `tests/backup.sh`, `npm audit` | pass, with the new tables and the logo; no known vulnerabilities |
   | `cargo test --test pharmacy largest_opening -- --ignored --nocapture` | 2,000 batches: preview 1 s, submission 13 s, approval 7 s (debug build) |
   | First CI runs on GitHub (52356663923, 52356926104) | **failed**: one API test, and up to 3 browser tests. The API test found a real fault: without `DB_CONNECTION` the app ran on the framework's default connection, without READ COMMITTED. Reproduced with an empty `DB_CONNECTION`, fixed in code. The browser tests ran out of their 20 s on a slow machine; they now get 90 s in CI |
-  | Not run | This version on staging |
+  | CI on GitHub for this commit (52360752706) | pass: both jobs, the second one on the staging images |
+
+- 2026-12-29 | Clearer, easier UI | after 10 | VERIFIED on this machine | frontend/src/{lib/nav.ts,lib/toast.ts,layouts,pages/Home.vue}, CommandPalette, SalesTrend, SetupGuide, StatusBadge, shared components, tests/backup.sh, scripts/staging.sh, no migration | results below | the owner's opinion on the look | see HANDOFF.md
+
+  | Command | Result |
+  |---|---|
+  | `npm run test:e2e` | first run 28 of 29: a new test failed on its own locator. After the fix, 29 of 29 passed in one run, axe checks included |
+  | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`, `npm run check`, `npm run build` | pass |
+  | `cargo test` | not run again: no Rust code changed |
+  | Looked at in Chrome | sign-in, home as administrator and manager, medicines, stock, corrections, company, point of sale; home and stock at 390 px |
+  | `scripts/staging.sh`, `tests/staging.sh` | pass, after a repair: staging had been created from a shell with development's variables, which Docker Compose prefers to `.env.staging`. The script now drops them first |
+  | `tests/backup.sh` | pass: 82 tables and 7 files. Without a local `mysql` and without `MYSQL_RUN` its helper called itself until it crashed; it now stops with a message |
+  | Not run | Browser tests against staging on this machine (CI does that); browsers other than Chrome; a screen reader |
 
 ## Per-task entry
 Date | Task ID | Phase | Status | Files | Tests and result | Blockers | Next task

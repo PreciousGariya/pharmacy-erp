@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Inbox } from '@lucide/vue';
 import ErrorNote from '@/components/ErrorNote.vue';
 import { Button } from '@/components/ui/button';
 
@@ -9,8 +10,14 @@ const emit = defineEmits<{ more: [] }>();
 
 <template>
     <ErrorNote :message="error" class="mb-4" />
-    <p v-if="!items && busy" role="status">Loading…</p>
-    <p v-else-if="items && !items.length" role="status" class="rounded-lg border bg-card p-5 text-sm">{{ empty }}</p>
-    <div v-else-if="items" class="rounded-lg border bg-card"><slot /></div>
+    <div v-if="!items && busy" role="status" class="panel grid gap-4 p-5">
+        <span class="sr-only">Loading…</span>
+        <span v-for="width in ['w-2/3', 'w-1/2', 'w-3/5', 'w-2/5']" :key="width" class="h-4 animate-pulse rounded bg-secondary" :class="width" />
+    </div>
+    <div v-else-if="items && !items.length" class="panel grid justify-items-center gap-3 px-5 py-12 text-center">
+        <Inbox class="size-8 text-muted-foreground" aria-hidden="true" />
+        <p role="status" class="text-sm">{{ empty }}</p>
+    </div>
+    <div v-else-if="items" class="panel overflow-hidden"><slot /></div>
     <Button v-if="next" variant="outline" class="mt-4" :disabled="busy" @click="emit('more')">Show more</Button>
 </template>

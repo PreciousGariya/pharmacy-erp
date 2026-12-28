@@ -215,7 +215,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 
     <section v-if="exports.length" aria-labelledby="exports-title" class="mb-6 print:hidden">
         <h2 id="exports-title" class="mb-2 font-medium">My exports</h2>
-        <ul class="divide-y rounded-lg border bg-card text-sm">
+        <ul class="divide-y panel text-sm">
             <li v-for="item in exports.slice(0, 5)" :key="item.id" class="flex flex-wrap items-center gap-2 p-3">
                 <span class="grow">
                     {{ item.title }}, {{ item.format.toUpperCase() }}, asked {{ formatTime(item.created_at, zone) }}
@@ -239,8 +239,8 @@ onBeforeUnmount(() => clearTimeout(timer));
             {{ result.branches > 1 ? `${result.branches} branches` : session.branch?.name }}.
             {{ result.count > result.data.length ? `The first ${result.data.length} of ${result.count} rows. The totals and exports cover all.` : `${result.count} rows.` }}
         </p>
-        <p v-if="!result.count" class="rounded-lg border bg-card p-6 text-center text-muted-foreground">Nothing in this time.</p>
-        <div v-else class="rounded-lg border bg-card">
+        <p v-if="!result.count" class="panel p-6 text-center text-muted-foreground">Nothing in this time.</p>
+        <div v-else class="panel">
             <Table :aria-label="report.title">
                 <TableHeader>
                     <TableRow>

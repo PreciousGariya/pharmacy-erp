@@ -4,6 +4,7 @@ import FormField from '@/components/FormField.vue';
 import ListState from '@/components/ListState.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatTime, money, words } from '@/lib/format';
@@ -61,7 +62,7 @@ onMounted(list.load);
                 <h2 class="font-medium">
                     {{ visit.patient_name }}
                     <Badge variant="secondary">{{ visit.kind === 'ipd' ? 'Inpatient' : 'Outpatient' }}</Badge>
-                    <Badge v-if="visit.status === 'discharged'" variant="outline" class="ml-1">Discharged</Badge>
+                    <StatusBadge v-if="visit.status === 'discharged'" class="ml-1" status="discharged" />
                 </h2>
                 <p class="text-sm text-muted-foreground">
                     {{ visit.hospital }}, patient {{ visit.patient_external_id }}, visit {{ visit.external_id }}<template v-if="visit.ward">, {{ visit.ward }}</template>.

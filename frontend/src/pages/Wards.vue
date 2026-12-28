@@ -7,7 +7,7 @@ import MedicinePicker from '@/components/MedicinePicker.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { api, newKey } from '@/lib/api';
 import { formatTime, optional, words } from '@/lib/format';
@@ -169,7 +169,7 @@ async function submit() {
                 <div>
                     <h2 class="font-medium">
                         {{ request.number }}, {{ request.ward }}
-                        <Badge :variant="request.status === 'requested' ? 'default' : 'secondary'">{{ words(request.status) }}</Badge>
+                        <StatusBadge :status="request.status" />
                     </h2>
                     <p class="text-sm text-muted-foreground">
                         {{ request.requester }}, {{ formatTime(request.created_at, session.context!.tenant.timezone) }}<template v-if="request.notes">. {{ request.notes }}</template>

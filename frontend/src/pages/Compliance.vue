@@ -6,6 +6,7 @@ import ListState from '@/components/ListState.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
@@ -228,12 +229,12 @@ const ended = (licence: Standing['licences'][number]) =>
             <p class="mb-3 text-sm text-muted-foreground">
                 A registered pharmacist, a tax professional and a legal owner check these before real use. The software knows none of the rules.
             </p>
-            <ul class="divide-y rounded-lg border bg-card text-sm">
+            <ul class="divide-y panel text-sm">
                 <li v-for="area in standing.areas" :key="area" class="flex flex-wrap items-start gap-3 p-3">
                     <div class="grow basis-64">
                         <h3 class="font-medium">
                             {{ words(area) }}
-                            <Badge :variant="signoff(area) ? 'secondary' : 'default'">{{ signoff(area) ? 'Signed' : 'Open' }}</Badge>
+                            <StatusBadge :status="signoff(area) ? 'signed' : 'open'" />
                         </h3>
                         <p class="text-muted-foreground">{{ about[area] }}</p>
                         <p v-if="signoff(area)" class="mt-1">
@@ -264,7 +265,7 @@ const ended = (licence: Standing['licences'][number]) =>
 
         <section aria-labelledby="rules-title">
             <h2 id="rules-title" class="mb-3 text-lg font-semibold">Rules for scheduled medicines</h2>
-            <ul class="divide-y rounded-lg border bg-card text-sm">
+            <ul class="divide-y panel text-sm">
                 <li v-for="name in classes" :key="name" class="flex flex-wrap items-start gap-3 p-3">
                     <div class="grow basis-64">
                         <h3 class="font-medium">{{ words(name) }}</h3>
