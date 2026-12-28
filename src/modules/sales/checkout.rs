@@ -13,7 +13,7 @@ use crate::modules::branches::Branch;
 use crate::modules::inventory::{Bucket, MovementKind, Place, Source, issue, lock_medicines};
 use crate::modules::payments::{self, Direction, Document, Tender};
 use crate::modules::rbac::Permission;
-use crate::modules::tenants::Tenancy;
+use crate::modules::tenants::{Tenancy, company};
 use crate::modules::{audit, catalogue, customers, hmis, prescriptions};
 use crate::shared::idempotency::{IdempotencyKey, once};
 use crate::shared::{money, sequences};
@@ -151,9 +151,11 @@ pub async fn store(
             .filter(Branch::tenant_id.eq(tenant_id) & Branch::id.eq(branch_id))
             .first_or_fail()
             .await?;
+        let company = company::find(tenant_id).await?;
         let seller = json!({
-            "name": branch.name, "address": branch.address, "phone": branch.phone, "gstin": branch.gstin,
-            "drug_licence": branch.drug_licence, "live": priced.standing.is_live(),
+            "name": branch.name, "address": branch.address, "phone": branch.phone,
+            "gstin": branch.gstin.as_ref().or(company.gstin.as_ref()), "drug_licence": branch.drug_licence,
+            "live": priced.standing.is_live(), "company": company,
         });
         let buyer = customer.as_ref().map(|customer| {
             json!({

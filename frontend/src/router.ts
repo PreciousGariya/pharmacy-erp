@@ -259,6 +259,11 @@ export const router = createRouter({
                     meta: { title: 'Reports', here: readers },
                 },
                 {
+                    path: 'company',
+                    component: () => import('./pages/Company.vue'),
+                    meta: { title: 'Company', permission: 'branches.manage' },
+                },
+                {
                     path: 'branches',
                     component: () => import('./pages/Branches.vue'),
                     meta: { title: 'Branches', permission: 'branches.manage' },

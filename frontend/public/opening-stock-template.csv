@@ -1,0 +1,4 @@
+sku,barcode,pack,batch_no,expiry,quantity,loose,cost,mrp,price,state
+EXAMPLE-1,,strip,EXB101,08/2030,120,4,21.50,30.00,28.00,saleable
+,EXAMPLE0002,,EXB202,31/12/2029,24,,42.00,65.00,,
+EXAMPLE-1,,strip,EXB099,01/2030,2,,21.50,30.00,,damaged

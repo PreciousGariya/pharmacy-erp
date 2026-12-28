@@ -116,6 +116,48 @@ async fn strips_and_loose_tablets_sell_from_the_first_batch_to_expire(app: Appli
 }
 
 #[laravel::test]
+async fn an_invoice_keeps_the_company_it_was_sold_by(app: Application) -> laravel::Result<()> {
+    let world = World::new("asha").await?;
+    world.open_drawers(&app).await;
+    let (medicine_id, _) = stocked(&world, &app, "PARA", 100).await?;
+    let tablet = world.unit(medicine_id, "tablet").await?;
+    let rename = async |name: &str, gstin: &str| {
+        app.put("/api/v1/company")
+            .acting_as(&world.asha.admin)
+            .json(json!({ "name": name, "gstin": gstin, "pan": "ABCDE1234F" }))
+            .await
+            .assert_ok();
+    };
+    rename("First name", "27ABCDE1234F1Z5").await;
+    let body = cart(medicine_id, tablet, 1, "5.00");
+    let sold = sell(&world, &app, &world.cashier, "one", body.clone()).await;
+    sold.assert_created();
+    rename("Second name", "29ABCDE1234F1Z5").await;
+
+    app.get(format!("/api/v1/sales/{}", id(&sold)))
+        .acting_as(&world.cashier)
+        .await
+        .assert_ok()
+        .assert_json_path("data.seller.company.name", "First name")
+        .assert_json_path("data.seller.company.pan", "ABCDE1234F")
+        // The branch has none of its own...
+        .assert_json_path("data.seller.gstin", "27ABCDE1234F1Z5");
+    let branch = world.asha.branch.id;
+    app.patch(format!("/api/v1/branches/{branch}"))
+        .acting_as(&world.asha.admin)
+        .json(json!({ "gstin": "07ABCDE1234F1Z5" }))
+        .await
+        .assert_ok();
+    sell(&world, &app, &world.cashier, "two", body)
+        .await
+        .assert_created()
+        .assert_json_path("data.seller.company.name", "Second name")
+        .assert_json_path("data.seller.gstin", "07ABCDE1234F1Z5");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_sale_needs_the_right_price_money_and_medicine(app: Application) -> laravel::Result<()> {
     let world = World::new("asha").await?;
     world.open_drawers(&app).await;

@@ -16,6 +16,9 @@ Versioned /api/v1; JSON; session or secure token as verified in Phase 0. Tenant/
 | PUT | /me/context | signed in | Choose tenant and branch |
 | GET/POST/DELETE | /me/two-factor | signed in, password entered in the last 15 minutes | Show, start, turn off |
 | POST | /me/two-factor/confirm, /me/two-factor/recovery-codes | same | First code; replace recovery codes |
+| GET, PUT | /company | branches.manage for the whole organization | Name, legal name, address, contact, GSTIN, PAN, registration number, invoice note, `logo_id`. PUT replaces all but the logo |
+| POST, DELETE | /company/logo | same | Form upload `logo`, PNG or JPG up to 1 MB |
+| GET | /company/logos/{id} | member | The picture, also of an earlier logo |
 | GET | /branches | member | Branches the member may see |
 | POST, PATCH | /branches, /branches/{id} | branches.manage | |
 | GET/POST, PATCH | /members, /members/{id} | users.manage | Pages with `after` |
@@ -31,6 +34,9 @@ Versioned /api/v1; JSON; session or secure token as verified in Phase 0. Tenant/
 | GET | /inventory/reconciliation | inventory.approve in every branch | Always empty, or the ledger is wrong |
 | POST | /inventory/moves | inventory.adjust | Between locations and states |
 | GET/POST | /inventory/adjustments | inventory.view; .adjust, or .count for a count | Opening stock, corrections, counts |
+| GET | /inventory/adjustments/{id}/lines | inventory.view | Every line. The list above has the first 20 and `line_count` |
+| POST | /inventory/opening-stock/import-preview?location_id= | inventory.adjust | Form upload `file`, CSV. `{count, value, expired, sample, problem_count, problems}`; saves nothing |
+| POST | /inventory/opening-stock/imports?location_id= 🔑 | inventory.adjust | The same file again. Submits all of it as one adjustment, or nothing |
 | POST | /inventory/adjustments/{id}/decision | inventory.approve | `{approve}`; not by the person who asked |
 | GET/POST, PUT | /suppliers, /suppliers/{id} | any purchase permission or payments.approve; purchase.create | |
 | GET/POST | /purchase-orders 🔑 | as suppliers; purchase.create | |

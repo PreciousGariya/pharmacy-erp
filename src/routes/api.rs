@@ -8,7 +8,7 @@ use crate::modules::auth::two_factor;
 use crate::modules::{
     accounting, ai, audit, auth, batches, branches, catalogue, compliance, customers, expiry, hmis, inventory,
     medicines, notifications, payments, prescriptions, purchases, rbac, reports, saas, sales, stock_transfers,
-    suppliers, users, wards, warehouse,
+    suppliers, tenants, users, wards, warehouse,
 };
 
 pub fn routes(route: &mut Router) {
@@ -60,6 +60,11 @@ pub fn routes(route: &mut Router) {
             route.post("/me/two-factor/recovery-codes", two_factor::regenerate_recovery_codes);
         });
 
+        route.get("/company", tenants::company::show);
+        route.put("/company", tenants::company::update);
+        route.post("/company/logo", tenants::company::store_logo);
+        route.delete("/company/logo", tenants::company::remove_logo);
+        route.get("/company/logos/{id}", tenants::company::logo);
         route.get("/branches", branches::handlers::index);
         route.post("/branches", branches::handlers::store);
         route.patch("/branches/{id}", branches::handlers::update);
@@ -92,6 +97,9 @@ pub fn routes(route: &mut Router) {
         route.get("/inventory/reconciliation", inventory::handlers::reconciliation);
         route.get("/inventory/adjustments", inventory::adjustments::index);
         route.post("/inventory/adjustments", inventory::adjustments::store);
+        route.get("/inventory/adjustments/{id}/lines", inventory::adjustments::show_lines);
+        route.post("/inventory/opening-stock/import-preview", inventory::opening::preview);
+        route.post("/inventory/opening-stock/imports", inventory::opening::store);
         route.post("/inventory/adjustments/{id}/decision", inventory::adjustments::decide);
 
         route.get("/suppliers", suppliers::handlers::index);

@@ -20,4 +20,6 @@ Medicine master with salts, manufacturer, class, HSN, GST rate, packs with one b
 
 Import (`import.rs`): a CSV file with one medicine per line, up to 2,000. `frontend/public/medicine-import-template.csv` has the columns; `pack_1` to `pack_5` and `salt_1` to `salt_5` are read. The preview lists every problem by line and column, with the same rules as the form plus SKUs and barcodes used twice, in the file or by the tenant. The import checks again and adds everything or nothing. It never changes an existing medicine. A medicine without a class arrives unclassified and can't be sold until a pharmacist sets the class. Every pack arrives as saleable. The file isn't kept; the audit trail has its hash and each medicine.
 
-Not built: opening stock from a file (count it in under Stock); updating medicines from a file; categories; several barcodes for one pack; suggested alternatives.
+Opening stock has its own import (inventory.md).
+
+Not built: updating medicines from a file; categories; several barcodes for one pack; suggested alternatives.

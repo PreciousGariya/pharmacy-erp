@@ -6,6 +6,7 @@ import {
     BookOpen,
     Boxes,
     BedDouble,
+    Building,
     Building2,
     ChartColumn,
     CalendarClock,
@@ -86,6 +87,7 @@ const links = computed(() =>
         { to: '/online-shop', label: 'Online shop', icon: Store, here: shopkeepers },
         { to: '/integrations', label: 'Hospital systems', icon: Plug, here: connectors },
         { to: '/assistant', label: 'Assistant', icon: ScanText, permission: 'integration.manage' },
+        { to: '/company', label: 'Company', icon: Building, permission: 'branches.manage' },
         { to: '/branches', label: 'Branches', icon: Building2, permission: 'branches.manage' },
         { to: '/members', label: 'Members', icon: Users, permission: 'users.manage' },
         { to: '/roles', label: 'Roles', icon: ShieldCheck, permission: 'users.manage' },
@@ -130,7 +132,15 @@ const selected = (event: Event) => Number((event.target as HTMLSelectElement).va
     <div class="min-h-screen md:grid md:grid-cols-[15rem_1fr]">
         <aside class="print:hidden border-b bg-card md:border-b-0 md:border-r">
             <div class="flex h-14 items-center justify-between px-4">
-                <span class="font-semibold text-primary">Pharmacy ERP</span>
+                <span class="flex min-w-0 items-center gap-2 font-semibold text-primary">
+                    <img
+                        v-if="session.context?.logo_id"
+                        :src="`/api/v1/company/logos/${session.context.logo_id}`"
+                        alt=""
+                        class="size-8 rounded bg-white object-contain"
+                    />
+                    <span class="truncate">{{ session.context?.logo_id ? session.context.tenant.name : 'Pharmacy ERP' }}</span>
+                </span>
                 <Button
                     variant="ghost"
                     size="icon"

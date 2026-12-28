@@ -41,17 +41,20 @@ async fn check(console: &mut Console) -> laravel::Result<()> {
         console.error(format!("Tenant {tenant_id}: journal entry {id} doesn't balance."));
     }
 
-    let scans = db::query!("SELECT id, path, sha256 FROM prescription_scans ORDER BY id")
-        .select_as::<(i64, String, String)>()
-        .await?;
-    for (id, path, sha256) in &scans {
+    let scans = db::query!(
+        "SELECT 'Scan', id, path, sha256 FROM prescription_scans
+         UNION ALL SELECT 'Logo', id, path, sha256 FROM company_logos"
+    )
+    .select_as::<(String, i64, String, String)>()
+    .await?;
+    for (kind, id, path, sha256) in &scans {
         let problem = match files::get(path).await {
             Ok(bytes) if signature::sha256(&bytes) == *sha256 => continue,
             Ok(_) => "is not the file that was stored",
             Err(_) => "is missing or can't be decrypted with this APP_KEY",
         };
         problems += 1;
-        console.error(format!("Scan {id} {problem}."));
+        console.error(format!("{kind} {id} {problem}."));
     }
 
     let secrets = db::query!("SELECT two_factor FROM users WHERE two_factor IS NOT NULL")
@@ -67,7 +70,7 @@ async fn check(console: &mut Console) -> laravel::Result<()> {
         .await?
         .flatten();
     console.info(format!(
-        "{} tenants, {} scans. The last recorded action: {}.",
+        "{} tenants, {} scans and logos. The last recorded action: {}.",
         tenants.len(),
         scans.len(),
         last.map_or("none".into(), |at| at.to_string()),

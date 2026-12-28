@@ -2,8 +2,11 @@ use app::modules::batches::BatchStatus;
 use app::modules::inventory::{
     Bucket, MovementKind, Place, issue, lock_medicines, pick, reconcile, release, reserve, saleable_lots,
 };
+use app::modules::users::User;
 use laravel::db;
+use laravel::http::client::Attachment;
 use laravel::task;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
 use serde_json::Value;
@@ -238,6 +241,211 @@ async fn the_last_tablet_sells_once(app: Application) -> laravel::Result<()> {
     assert_eq!(sold.iter().filter(|&&sold| sold).count(), 3);
     assert_eq!(world.on_hand(&world.asha.branch, batch, Bucket::Saleable).await?, 0);
     assert_eq!(reconcile(tenant_id).await?, []);
+
+    Ok(())
+}
+
+const STOCK_TEMPLATE: &str = include_str!("../../frontend/public/opening-stock-template.csv");
+
+async fn upload(app: &Application, user: &User, path: &str, key: &str, file: impl Into<Vec<u8>>) -> TestResponse {
+    app.post(format!("/api/v1/inventory/opening-stock/{path}"))
+        .acting_as(user)
+        .header("idempotency-key", format!("test-key-{key}"))
+        .attach("file", Attachment::from_data(file.into(), "stock.csv"))
+        .await
+}
+
+#[laravel::test]
+async fn an_opening_stock_file_waits_for_approval_and_counts_once(app: Application) -> laravel::Result<()> {
+    let world = World::new("asha").await?;
+    app.post("/api/v1/medicines/imports")
+        .acting_as(&world.manager)
+        .header("idempotency-key", "test-key-medicines")
+        .attach(
+            "file",
+            Attachment::from_data(
+                include_bytes!("../../frontend/public/medicine-import-template.csv").to_vec(),
+                "medicines.csv",
+            ),
+        )
+        .await
+        .assert_created();
+    let place = format!("?location_id={}", world.store(&world.asha.branch).await?);
+    let (preview, import) = (format!("import-preview{place}"), format!("imports{place}"));
+
+    upload(&app, &world.keeper, &preview, "unused", STOCK_TEMPLATE)
+        .await
+        .assert_ok()
+        .assert_json_path("data.problem_count", 0)
+        .assert_json_path("data.count", 3)
+        // 1204 tablets at 2.15, 24 bottles at 42 and 20 tablets at 2.15...
+        .assert_json_path("data.value", "3639.60")
+        .assert_json_path("data.sample.0.quantity", 1204)
+        // The barcode says which pack...
+        .assert_json_path("data.sample.1.pack", "bottle");
+    assert_eq!(db::table("medicine_batches").count().await?, 0);
+
+    let first = upload(&app, &world.keeper, &import, "once", STOCK_TEMPLATE).await;
+    first.assert_created();
+    let submission = id(&first);
+    assert_eq!(
+        id(&upload(&app, &world.keeper, &import, "once", STOCK_TEMPLATE).await),
+        submission
+    );
+    // As a new command it would double the stock...
+    let refused = upload(&app, &world.keeper, &import, "again", STOCK_TEMPLATE).await;
+    refused.assert_unprocessable();
+    assert!(
+        refused.json()["field_errors"]["file"][0]
+            .as_str()
+            .unwrap()
+            .contains("already has opening stock")
+    );
+    assert_eq!(db::table("stock_adjustments").count().await?, 1);
+    assert_eq!(db::table("stock_balances").count().await?, 0);
+
+    let decide = async |user: &User| {
+        app.post(format!("/api/v1/inventory/adjustments/{submission}/decision"))
+            .acting_as(user)
+            .json(json!({ "approve": true }))
+            .await
+    };
+    decide(&world.manager).await.assert_no_content();
+    let batch = async |number: &str| -> laravel::Result<i64> {
+        Ok(db::query!("SELECT id FROM medicine_batches WHERE batch_no = {number}")
+            .scalar::<i64>()
+            .await?
+            .unwrap())
+    };
+    let branch = &world.asha.branch;
+    assert_eq!(
+        world.on_hand(branch, batch("EXB101").await?, Bucket::Saleable).await?,
+        1204
+    );
+    assert_eq!(
+        world.on_hand(branch, batch("EXB202").await?, Bucket::Saleable).await?,
+        24
+    );
+    assert_eq!(
+        world.on_hand(branch, batch("EXB099").await?, Bucket::Damaged).await?,
+        20
+    );
+    app.get(format!("/api/v1/inventory/adjustments/{submission}/lines"))
+        .acting_as(&world.keeper)
+        .await
+        .assert_ok()
+        .assert_json_path("data.2.quantity", 20);
+    assert!(reconcile(world.tenant_id()).await?.is_empty());
+
+    // Another tenant sees neither the submission nor the location, and a cashier may not add stock...
+    let birch = World::new("birch").await?;
+    app.get(format!("/api/v1/inventory/adjustments/{submission}/lines"))
+        .acting_as(&birch.keeper)
+        .await
+        .assert_not_found();
+    upload(&app, &birch.keeper, &preview, "unused", STOCK_TEMPLATE)
+        .await
+        .assert_unprocessable();
+    upload(&app, &world.cashier, &import, "cashier", STOCK_TEMPLATE)
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn one_wrong_line_stops_the_whole_opening_stock(app: Application) -> laravel::Result<()> {
+    let world = World::new("asha").await?;
+    let para = world.medicine(&app, "PARA").await;
+    world.medicine(&app, "IBU").await;
+    world.batch(&app, para, "OLD", "12/2030").await;
+    let place = format!("?location_id={}", world.store(&world.asha.branch).await?);
+    let file = "SKU,Barcode,Pack,Batch no,Expiry,Quantity,Loose,Cost,MRP,Price,State\r\n\
+        PARA,,strip,GOOD,Aug-30,3,4,21.5,50,45,\r\n\
+        PARA,,,NOPACK,08/2030,3,,21.5,50,,\r\n\
+        NONE,,strip,X,08/2030,3,,21.5,50,,\r\n\
+        PARA,890IBU,strip,X,08/2030,3,,21.5,50,,\r\n\
+        PARA,,strip,OLD,11/2030,3,,21.5,50,,\r\n\
+        PARA,,strip,good,08/2030,3,,21.5,50,,\r\n\
+        PARA,,strip,GOOD,08/2030,3,,21.5,51,,damaged\r\n\
+        PARA,,strip,A,soon,0,,-1,50,,\r\n\
+        PARA,,strip,B,08/2030,1.5,,,50,51,shelf\r\n\
+        PARA,,strip,,08/2030,1,,2,50,,\r\n\
+        ,890PARA,,LAST,08/2030,1,,2,50,,\r\n";
+    let preview = upload(&app, &world.keeper, &format!("import-preview{place}"), "unused", file).await;
+    preview.assert_ok().assert_json_path("data.count", 11);
+    let mut found: Vec<_> = preview.json()["data"]["problems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|problem| {
+            (
+                problem["line"].as_u64().unwrap(),
+                problem["column"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    found.sort();
+    let expected = [
+        (3, "pack"),
+        (4, "sku"),
+        (5, "barcode"),
+        (6, "batch_no"),
+        (7, "batch_no"),
+        (8, "batch_no"),
+        (9, "cost"),
+        (9, "expiry"),
+        (9, "quantity"),
+        (10, "cost"),
+        (10, "price"),
+        (10, "quantity"),
+        (10, "state"),
+        (11, "batch_no"),
+    ]
+    .map(|(line, column)| (line, column.to_owned()));
+    assert_eq!(found, expected);
+
+    upload(&app, &world.keeper, &format!("imports{place}"), "wrong", file)
+        .await
+        .assert_unprocessable();
+    assert_eq!(db::table("medicine_batches").count().await?, 1);
+    assert_eq!(db::table("stock_adjustments").count().await?, 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+#[ignore = "measures the largest file"]
+async fn the_largest_opening_stock_is_quick(app: Application) -> laravel::Result<()> {
+    let world = World::new("asha").await?;
+    let mut medicines = "sku,name,form,classification,gst_rate,base_unit,pack_1,pack_1_quantity\n".to_owned();
+    let mut stock = "sku,pack,batch_no,expiry,quantity,cost,mrp\n".to_owned();
+    for n in 0..2000 {
+        medicines += &format!("M{n},Medicine {n},tablet,over_the_counter,12,tablet,strip,10\n");
+        stock += &format!("M{n},strip,B{n},08/2030,50,21.5,30\n");
+    }
+    app.post("/api/v1/medicines/imports")
+        .acting_as(&world.manager)
+        .header("idempotency-key", "test-key-medicines")
+        .attach("file", Attachment::from_data(medicines.into_bytes(), "medicines.csv"))
+        .await
+        .assert_created();
+    let place = format!("?location_id={}", world.store(&world.asha.branch).await?);
+    let mut submission = 0;
+    for path in ["import-preview", "imports"] {
+        let started = std::time::Instant::now();
+        let done = upload(&app, &world.keeper, &format!("{path}{place}"), "large", stock.clone()).await;
+        assert!(done.status().is_success());
+        submission = done.json()["data"]["id"].as_i64().unwrap_or(0);
+        println!("{path}: {:?}", started.elapsed());
+    }
+    let started = std::time::Instant::now();
+    app.post(format!("/api/v1/inventory/adjustments/{submission}/decision"))
+        .acting_as(&world.manager)
+        .json(json!({ "approve": true }))
+        .await
+        .assert_no_content();
+    println!("approval: {:?}", started.elapsed());
 
     Ok(())
 }

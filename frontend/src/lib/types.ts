@@ -50,6 +50,7 @@ export interface Me {
     tenants: { id: number; name: string }[];
     context: {
         tenant: { id: number; name: string; mode: string; timezone: string };
+        logo_id: number | null;
         branches: Branch[];
         branch_id: number | null;
         permissions: string[];
@@ -296,7 +297,16 @@ export interface SaleSummary {
 }
 
 export interface Sale extends SaleSummary {
-    seller: { name: string; address: string | null; phone: string | null; gstin: string | null; drug_licence: string | null; live?: boolean };
+    seller: {
+        name: string;
+        address: string | null;
+        phone: string | null;
+        gstin: string | null;
+        drug_licence: string | null;
+        live?: boolean;
+        /** Sales from before there were company profiles have none. */
+        company?: Company;
+    };
     prescription_number: string | null;
     /** Who had an account, as they were then. */
     buyer: { name: string; address: string | null; gstin: string | null; drug_licence: string | null } | null;
@@ -350,4 +360,19 @@ export interface RecallSummary {
     opened_by: string;
     closed_by: string | null;
     created_at: string;
+}
+
+/** How the organization presents itself. A sale keeps the one of its day. */
+export interface Company {
+    name: string;
+    legal_name: string | null;
+    address: string | null;
+    phone: string | null;
+    email: string | null;
+    website: string | null;
+    gstin: string | null;
+    pan: string | null;
+    registration_number: string | null;
+    invoice_note: string | null;
+    logo_id: number | null;
 }

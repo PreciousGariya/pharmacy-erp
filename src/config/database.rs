@@ -5,6 +5,8 @@ use laravel::config::{self, Env};
 fn database(env: &Env) -> Database {
     let mut database = Database::from_env(env);
 
+    // The framework's own default is another connection, which would run without the isolation below...
+    database.default = "mysql".into();
     database
         .add_connection("mysql", connection("mysql://pharmacy@127.0.0.1:3309/pharmacy"))
         .apply_env(env);

@@ -5,6 +5,7 @@ import FormField from '@/components/FormField.vue';
 import ListState from '@/components/ListState.vue';
 import MedicinePicker from '@/components/MedicinePicker.vue';
 import ModalForm from '@/components/ModalForm.vue';
+import OpeningStockImport from '@/components/OpeningStockImport.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,8 @@ interface Adjustment {
     location: string;
     created_by: number;
     created_at: string;
+    line_count: number;
+    /** The first ones, until someone asks for all. */
     lines: {
         medicine: string;
         base_unit: string;
@@ -60,6 +63,8 @@ const { items, next, busy, error } = list;
 const decision = useRequest();
 const save = useRequest();
 const open = ref(false);
+const importing = ref(false);
+const imported = ref(0);
 const locations = ref<Location[]>([]);
 const form = reactive({ kind: 'count' as Kind, location_id: 0, reason: '', lines: [] as Line[] });
 
@@ -75,15 +80,35 @@ const kinds = computed(() => [
 
 onMounted(list.load);
 
+async function loadLocations() {
+    const { data } = await api<{ data: Location[] }>('GET', '/locations');
+    locations.value = data.filter((item) => item.status === 'active');
+}
+
 async function start() {
     Object.assign(form, { kind: kinds.value[0]!.value, reason: '', lines: [] });
     open.value = true;
     await save.run(async () => {
-        const { data } = await api<{ data: Location[] }>('GET', '/locations');
-        locations.value = data.filter((item) => item.status === 'active');
+        await loadLocations();
         form.location_id = locations.value[0]?.id ?? 0;
     });
 }
+
+async function startImport() {
+    imported.value = 0;
+    importing.value = await decision.run(loadLocations);
+}
+
+async function afterImport(count: number) {
+    imported.value = count;
+    await list.load();
+}
+
+const showAll = (adjustment: Adjustment) =>
+    decision.run(async () => {
+        const path = `/inventory/adjustments/${adjustment.id}/lines`;
+        adjustment.lines = (await api<{ data: Adjustment['lines'] }>('GET', path)).data;
+    });
 
 const addLine = (medicine: Medicine) =>
     save.run(async () => {
@@ -141,8 +166,12 @@ async function decide(adjustment: Adjustment, approve: boolean) {
 
 <template>
     <PageHeader title="Counts and corrections" description="Stock changes when someone else approves.">
+        <Button v-if="session.here('inventory.adjust')" variant="outline" @click="startImport">Import opening stock</Button>
         <Button v-if="kinds.length" @click="start">New</Button>
     </PageHeader>
+    <p role="status" class="text-sm" :class="{ 'mb-4': imported }">
+        <template v-if="imported">{{ imported }} batches submitted. Someone else must approve them.</template>
+    </p>
     <ErrorNote :message="decision.error.value" class="mb-4" />
     <ListState :items :busy :error :next empty="Nothing submitted yet." @more="list.more">
         <ul class="divide-y">
@@ -165,6 +194,16 @@ async function decide(adjustment: Adjustment, approve: boolean) {
                             <strong>{{ line.quantity > 0 ? '+' : '' }}{{ line.quantity }} {{ line.base_unit }}</strong>
                         </li>
                     </ul>
+                    <Button
+                        v-if="item.line_count > item.lines.length"
+                        variant="outline"
+                        size="sm"
+                        class="mt-2"
+                        :disabled="decision.busy.value"
+                        @click="showAll(item)"
+                    >
+                        Show all {{ item.line_count }} lines<span class="sr-only"> of {{ item.kind }} {{ item.id }}</span>
+                    </Button>
                 </div>
                 <div v-if="item.status === 'submitted' && session.here('inventory.approve')" class="flex items-start gap-2">
                     <Button
@@ -190,6 +229,7 @@ async function decide(adjustment: Adjustment, approve: boolean) {
         </ul>
     </ListState>
 
+    <OpeningStockImport v-model:open="importing" :locations @added="afterImport" />
     <ModalForm
         v-model:open="open"
         wide

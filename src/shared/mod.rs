@@ -4,6 +4,7 @@ pub mod idempotency;
 pub mod money;
 pub mod sequences;
 pub mod signature;
+pub mod table;
 
 /// A search term for `LIKE` that matches the text anywhere, with its wildcards taken literally.
 pub fn contains(term: &str) -> String {

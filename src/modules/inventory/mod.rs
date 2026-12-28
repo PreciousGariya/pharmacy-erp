@@ -4,6 +4,7 @@
 //! [`lock_medicines`]. It writes a movement, the balance and the cost together.
 pub mod adjustments;
 pub mod handlers;
+pub mod opening;
 
 use laravel::db;
 use laravel::numeric::Decimal;

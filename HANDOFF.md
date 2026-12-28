@@ -4,7 +4,7 @@
 - What works: access control; medicines, stock and approvals; purchasing; transfers; point of sale, prescriptions, returns; payments, cash shifts, customer and supplier accounts, a journal; compliance sign-offs, register, scans, expiry, recalls, disposal; reports and exports; hospital orders, ward stock and wholesale; plans and online orders; the assistant and the reorder forecast.
 - **Not for real dispensing.** Until a branch is signed off and licensed, its receipts say they are trial receipts. No real payment provider or hospital system is connected: COCO HMIS was never compared with our contract.
 - Module directories that `src/modules/mod.rs` doesn't declare are placeholders.
-- Setup, demo accounts and commands: README.md. Nothing is committed yet.
+- Setup, demo accounts and commands: README.md.
 
 ## How to build on it
 - Take `Tenancy` as a handler argument: it is the only source of a tenant or branch ID. Call `require` or `require_in`, filter by `tenant_id`, and return 404 for another tenant's record (ADR-002).
@@ -24,9 +24,8 @@
 
 ## Next task
 Settle the open decisions. What can be built without them, in this order:
-1. Put staging on a real server with a host name, a certificate and a mail server (docs/DEPLOYMENT.md, "Staging"), and let CI run on GitHub. Both need the owner.
-2. Opening stock from a file, if a pharmacy has too many batches to type in.
-3. The other known gaps below.
+1. Put staging on a real server with a host name, a certificate and a mail server (docs/DEPLOYMENT.md, "Staging"). It needs the owner.
+2. The other known gaps below.
 
 ## Open decisions for the owner
 - Must users who manage access use two-factor sign-in? Today it is optional and the home page recommends it.
@@ -40,8 +39,8 @@ Settle the open decisions. What can be built without them, in this order:
 - Who validates tax and compliance rules; deployment topology; whether full accounting and SaaS subscriptions are in the first release.
 
 ## Known gaps
+- Invoices show one GST amount for each rate, without CGST, SGST or IGST, and there is no composition scheme: an accountant must say what is needed (docs/modules/settings.md).
 - Not built: categories, requisitions, landed costs such as freight, rack and bin trees, temperature readings.
-- CI has never run on GitHub.
 - Staging has only run on the development machine. Base images aren't scanned for vulnerabilities or pinned by digest. Backups aren't copied off the server or watched by anything: the operator must set that up (docs/DEPLOYMENT.md).
 - A user who loses both phone and recovery codes needs an operator: set `users.two_factor` to NULL after checking who they are.
 - The audit trail shows user IDs, not names.
@@ -49,6 +48,13 @@ Settle the open decisions. What can be built without them, in this order:
 - Not built: billing for plans, delivery of online orders, SMS, WhatsApp and email alerts, approval of a changed medicine class.
 
 ## Log
+**2026-12-29 · Claude Code · Opening stock import, company profile, CI fixes**
+- Outcome: opening stock from a CSV file through the usual approval; company name, logo, address and tax numbers on receipts, copied into each sale.
+- Fixed: without `DB_CONNECTION` the app used the framework's default connection, which lacks our transaction isolation. GitHub's first run found it. `mysql` is now the default in code.
+- Files: src/shared/table.rs (CSV reading, now shared), src/modules/inventory/{opening,adjustments}.rs, src/modules/batches/mod.rs, src/modules/tenants/company.rs, src/config/database.rs, frontend/src/components/{FileImport,OpeningStockImport}.vue, frontend/src/pages/Company.vue and docs.
+- Migrations: 2026_12_28_200000 and 200001 (company_logos, company_profiles).
+- Results: see docs/PROGRESS.md.
+
 **2026-12-28 · Claude Code · Container images and staging · verified on the development machine**
 - Outcome: three images, a staging stack with Nginx, HTTPS, four database accounts and a backup service, and a test that checks it from outside.
 - Files: Dockerfile, compose.staging.yaml, docker/, scripts/, tests/staging.sh, src/config/proxies.rs, ADR-011 and docs.

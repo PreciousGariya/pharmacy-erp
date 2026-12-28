@@ -11,7 +11,9 @@ export default defineConfig({
     // The tests share one database, so none may rely on another's records...
     fullyParallel: true,
     workers: 4,
-    timeout: 20_000,
+    // GitHub's machines take three times as long as a desk...
+    timeout: process.env.CI ? 90_000 : 20_000,
+    expect: { timeout: process.env.CI ? 15_000 : 5000 },
     // Only the server that we start talks to the stand-in for the AI provider...
     testIgnore: target ? '**/assistant.spec.ts' : undefined,
     forbidOnly: !!process.env.CI,

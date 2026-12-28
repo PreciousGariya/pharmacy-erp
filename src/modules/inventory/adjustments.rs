@@ -36,30 +36,30 @@ pub enum AdjustmentStatus {
 
 #[laravel::input]
 pub struct LineInput {
-    batch_id: i64,
-    bucket: Bucket,
+    pub batch_id: i64,
+    pub bucket: Bucket,
     /// For a count: the base units found. Otherwise the base units to add or, below zero, remove.
-    quantity: i64,
+    pub quantity: i64,
     /// For one base unit. Needed for opening stock.
-    unit_cost: Option<Decimal>,
+    pub unit_cost: Option<Decimal>,
 }
 
 #[laravel::input]
 #[validate(authenticated)]
 pub struct NewAdjustment {
-    kind: AdjustmentKind,
-    location_id: i64,
+    pub kind: AdjustmentKind,
+    pub location_id: i64,
     #[validate(required, max_length(500))]
-    reason: String,
+    pub reason: String,
     /// How, before whom and with which certificate goods are destroyed.
     #[validate(max_length(255))]
-    method: Option<String>,
+    pub method: Option<String>,
     #[validate(max_length(255))]
-    witness: Option<String>,
+    pub witness: Option<String>,
     #[validate(max_length(100))]
-    certificate: Option<String>,
+    pub certificate: Option<String>,
     #[validate(min_items(1), max_items(500))]
-    lines: Vec<LineInput>,
+    pub lines: Vec<LineInput>,
 }
 
 pub async fn store(tenancy: Tenancy, Valid(input): Valid<NewAdjustment>) -> laravel::Result<(StatusCode, Json<Value>)> {
@@ -67,7 +67,15 @@ pub async fn store(tenancy: Tenancy, Valid(input): Valid<NewAdjustment>) -> lara
         AdjustmentKind::Count => Permission::InventoryCount,
         _ => Permission::InventoryAdjust,
     };
-    let (tenant_id, branch_id) = (tenancy.tenant_id, tenancy.here(permission)?);
+    let branch_id = tenancy.here(permission)?;
+    let id = db::transaction(async |_| submit(&tenancy, branch_id, &input).await).await?;
+
+    Ok((StatusCode::CREATED, Json(json!({ "data": { "id": id } }))))
+}
+
+/// Records what someone else must approve, and returns its ID. Call it in a transaction, after checking the permission.
+pub async fn submit(tenancy: &Tenancy, branch_id: i64, input: &NewAdjustment) -> laravel::Result<i64> {
+    let tenant_id = tenancy.tenant_id;
     for line in &input.lines {
         let valid = match input.kind {
             AdjustmentKind::Opening => line.quantity > 0 && line.unit_cost.is_some(),
@@ -87,78 +95,73 @@ pub async fn store(tenancy: Tenancy, Valid(input): Valid<NewAdjustment>) -> lara
         }
     }
 
-    let id = db::transaction(async |_| {
-        let batch_ids: Vec<_> = input.lines.iter().map(|line| line.batch_id).collect();
-        lock_batches(tenant_id, &batch_ids).await?;
-        warehouse::active(tenant_id, branch_id, input.location_id).await?;
-        if input.kind == AdjustmentKind::Disposal {
-            let today = tenancy.today()?;
-            let good = db::query!(
-                "SELECT id FROM medicine_batches
-                 WHERE tenant_id = {tenant_id} AND id IN ({...batch_ids}) AND status = 'active' AND expires_on >= {today}"
-            )
-            .select_as::<i64>()
-            .await?;
-            if input
-                .lines
-                .iter()
-                .any(|line| line.bucket == Bucket::Saleable && good.contains(&line.batch_id))
-            {
-                invalid!(lines => "Good stock can’t be destroyed. Move it to quarantine or damaged first.");
-            }
-        }
-
-        let (status, now) = (AdjustmentStatus::Submitted, laravel::now());
-        let id = db::query!(
-            "INSERT INTO stock_adjustments (tenant_id, branch_id, location_id, kind, status, reason, method, witness,
-                 certificate, created_by, created_at, updated_at)
-             VALUES ({tenant_id}, {branch_id}, {input.location_id}, {input.kind}, {status}, {input.reason},
-                 {input.method}, {input.witness}, {input.certificate}, {tenancy.user_id}, {now}, {now})"
+    let batch_ids: Vec<_> = input.lines.iter().map(|line| line.batch_id).collect();
+    lock_batches(tenant_id, &batch_ids).await?;
+    warehouse::active(tenant_id, branch_id, input.location_id).await?;
+    if input.kind == AdjustmentKind::Disposal {
+        let today = tenancy.today()?;
+        let good = db::query!(
+            "SELECT id FROM medicine_batches
+             WHERE tenant_id = {tenant_id} AND id IN ({...batch_ids}) AND status = 'active' AND expires_on >= {today}"
         )
-        .insert_returning_id()
-        .await?
-        .or_abort(500)?;
-
-        for line in &input.lines {
-            let (mut expected, mut counted, mut quantity) = (None, None, line.quantity);
-            if input.kind == AdjustmentKind::Count {
-                let balance = db::query!(
-                    "SELECT quantity FROM stock_balances
-                     WHERE tenant_id = {tenant_id} AND location_id = {input.location_id}
-                       AND batch_id = {line.batch_id} AND bucket = {line.bucket} FOR SHARE"
-                )
-                .scalar::<i64>()
-                .await?
-                .unwrap_or(0);
-                (expected, counted, quantity) = (Some(balance), Some(line.quantity), line.quantity - balance);
-            }
-            let inserted = db::query!(
-                "INSERT INTO stock_adjustment_lines (tenant_id, adjustment_id, batch_id, bucket, expected, counted,
-                     quantity, unit_cost)
-                 VALUES ({tenant_id}, {id}, {line.batch_id}, {line.bucket}, {expected}, {counted}, {quantity},
-                     {line.unit_cost})"
-            )
-            .insert()
-            .await;
-            match inserted {
-                Err(error) if db::is_unique_violation(&error) => invalid!(lines => "List each batch and state once."),
-                other => other?,
-            };
-        }
-        audit::record(
-            tenancy
-                .event("stock_adjustment.submitted")
-                .branch(branch_id)
-                .target(REFERENCE, id)
-                .details(json!({ "kind": input.kind, "reason": input.reason, "lines": input.lines.len() })),
-        )
+        .select_as::<i64>()
         .await?;
+        if input
+            .lines
+            .iter()
+            .any(|line| line.bucket == Bucket::Saleable && good.contains(&line.batch_id))
+        {
+            invalid!(lines => "Good stock can’t be destroyed. Move it to quarantine or damaged first.");
+        }
+    }
 
-        Ok(id)
-    })
+    let (status, now) = (AdjustmentStatus::Submitted, laravel::now());
+    let id = db::query!(
+        "INSERT INTO stock_adjustments (tenant_id, branch_id, location_id, kind, status, reason, method, witness,
+             certificate, created_by, created_at, updated_at)
+         VALUES ({tenant_id}, {branch_id}, {input.location_id}, {input.kind}, {status}, {input.reason},
+             {input.method}, {input.witness}, {input.certificate}, {tenancy.user_id}, {now}, {now})"
+    )
+    .insert_returning_id()
+    .await?
+    .or_abort(500)?;
+
+    for line in &input.lines {
+        let (mut expected, mut counted, mut quantity) = (None, None, line.quantity);
+        if input.kind == AdjustmentKind::Count {
+            let balance = db::query!(
+                "SELECT quantity FROM stock_balances
+                 WHERE tenant_id = {tenant_id} AND location_id = {input.location_id}
+                   AND batch_id = {line.batch_id} AND bucket = {line.bucket} FOR SHARE"
+            )
+            .scalar::<i64>()
+            .await?
+            .unwrap_or(0);
+            (expected, counted, quantity) = (Some(balance), Some(line.quantity), line.quantity - balance);
+        }
+        let inserted = db::query!(
+            "INSERT INTO stock_adjustment_lines (tenant_id, adjustment_id, batch_id, bucket, expected, counted,
+                 quantity, unit_cost)
+             VALUES ({tenant_id}, {id}, {line.batch_id}, {line.bucket}, {expected}, {counted}, {quantity},
+                 {line.unit_cost})"
+        )
+        .insert()
+        .await;
+        match inserted {
+            Err(error) if db::is_unique_violation(&error) => invalid!(lines => "List each batch and state once."),
+            other => other?,
+        };
+    }
+    audit::record(
+        tenancy
+            .event("stock_adjustment.submitted")
+            .branch(branch_id)
+            .target(REFERENCE, id)
+            .details(json!({ "kind": input.kind, "reason": input.reason, "lines": input.lines.len() })),
+    )
     .await?;
 
-    Ok((StatusCode::CREATED, Json(json!({ "data": { "id": id } }))))
+    Ok(id)
 }
 
 #[derive(db::FromRow)]
@@ -348,6 +351,7 @@ struct Row {
 
 #[derive(Serialize, db::FromRow)]
 struct LineRow {
+    #[serde(skip)]
     adjustment_id: i64,
     medicine: String,
     base_unit: String,
@@ -356,6 +360,47 @@ struct LineRow {
     expected: Option<i64>,
     counted: Option<i64>,
     quantity: i64,
+    #[serde(skip)]
+    line_count: i64,
+}
+
+/// An imported opening stock has thousands of lines, so the list shows the first ones.
+const FIRST_LINES: i64 = 20;
+
+/// The lines numbered up to `most` of these adjustments, each with how many its adjustment has.
+async fn lines(tenant_id: i64, ids: &[i64], most: i64) -> laravel::Result<Vec<LineRow>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    db::query!(
+        "SELECT l.adjustment_id, m.name AS medicine, u.name AS base_unit, b.batch_no, l.bucket, l.expected, l.counted,
+             l.quantity, l.line_count
+         FROM (
+             SELECT *, ROW_NUMBER() OVER (PARTITION BY adjustment_id ORDER BY id) AS position,
+                 COUNT(*) OVER (PARTITION BY adjustment_id) AS line_count
+             FROM stock_adjustment_lines WHERE tenant_id = {tenant_id} AND adjustment_id IN ({...ids})
+         ) l
+         JOIN medicine_batches b ON b.id = l.batch_id
+         JOIN medicines m ON m.id = b.medicine_id
+         JOIN medicine_units u ON u.medicine_id = m.id AND u.quantity = 1
+         WHERE l.position <= {most} ORDER BY l.id"
+    )
+    .select_as::<LineRow>()
+    .await
+}
+
+/// Every line of one adjustment.
+pub async fn show_lines(tenancy: Tenancy, Params(id): Params<i64>) -> laravel::Result<Json<Value>> {
+    let (tenant_id, branch_id) = (tenancy.tenant_id, tenancy.here(Permission::InventoryView)?);
+    db::query!(
+        "SELECT id FROM stock_adjustments WHERE tenant_id = {tenant_id} AND branch_id = {branch_id} AND id = {id}"
+    )
+    .scalar::<i64>()
+    .await?
+    .or_abort(404)?;
+
+    Ok(Json(json!({ "data": lines(tenant_id, &[id], i64::MAX).await? })))
 }
 
 #[laravel::query]
@@ -379,31 +424,14 @@ pub async fn index(tenancy: Tenancy, Query(page): Query<Before>) -> laravel::Res
     let next = rows.last().filter(|_| more).map(|row| row.id);
 
     let ids: Vec<_> = rows.iter().map(|row| row.id).collect();
-    let lines = if ids.is_empty() {
-        Vec::new()
-    } else {
-        db::query!(
-            "SELECT l.adjustment_id, m.name AS medicine, u.name AS base_unit, b.batch_no, l.bucket, l.expected,
-                 l.counted, l.quantity
-             FROM stock_adjustment_lines l
-             JOIN medicine_batches b ON b.id = l.batch_id
-             JOIN medicines m ON m.id = b.medicine_id
-             JOIN medicine_units u ON u.medicine_id = m.id AND u.quantity = 1
-             WHERE l.tenant_id = {tenant_id} AND l.adjustment_id IN ({...ids}) ORDER BY l.id"
-        )
-        .select_as::<LineRow>()
-        .await?
-    };
+    let lines = lines(tenant_id, &ids, FIRST_LINES).await?;
     let data: Vec<_> = rows
         .iter()
         .map(|row| {
             let mut value = json!(row);
-            value["lines"] = json!(
-                lines
-                    .iter()
-                    .filter(|line| line.adjustment_id == row.id)
-                    .collect::<Vec<_>>()
-            );
+            let shown: Vec<_> = lines.iter().filter(|line| line.adjustment_id == row.id).collect();
+            value["line_count"] = json!(shown.first().map_or(0, |line| line.line_count));
+            value["lines"] = json!(shown);
             value
         })
         .collect();

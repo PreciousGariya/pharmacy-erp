@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::modules::audit;
 use crate::modules::branches::Branch;
-use crate::modules::tenants::{self, Tenancy, Tenant};
+use crate::modules::tenants::{self, Tenancy, Tenant, company};
 use crate::modules::users::User;
 
 #[laravel::input]
@@ -132,6 +132,7 @@ pub async fn me(Authenticated(user): Authenticated<User>, tenancy: Option<Tenanc
                 .await?;
             json!({
                 "tenant": Tenant::find_or_fail(tenancy.tenant_id).await?,
+                "logo_id": company::find(tenancy.tenant_id).await?.logo_id,
                 "branches": branches,
                 "branch_id": tenancy.branch(),
                 "permissions": tenancy.permissions(),

@@ -177,5 +177,17 @@ Status keys: NOT STARTED / IN PROGRESS / BLOCKED / VERIFIED.
   | Found on the way | Behind a proxy everybody shared one address, and with it one sign-in limit. A restored database had no statistics, and one query took over 8 minutes. The backup container couldn't read scans. Reversing a journal entry locked a row that the restricted account may not lock. All fixed; tests cover all but the statistics |
   | Not run | The CI workflow on GitHub; a real server, certificate or mail server; production mode |
 
+- 2026-12-29 | Opening stock import, company profile, CI fixes | after 10 | VERIFIED on this machine | src/shared/table.rs, src/modules/inventory/{opening,adjustments}.rs, src/modules/batches, src/modules/tenants/company.rs, src/config/database.rs, FileImport.vue, OpeningStockImport.vue, Company.vue, 2 migrations | results below | what an invoice must show, from an accountant | a clearer, easier UI
+
+  | Command | Result |
+  |---|---|
+  | `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` | pass |
+  | `cargo test --locked` | 90 passed, 0 failed, 3 on request (10 unit, 19 access, 4 API, 4 framework smoke, 53 pharmacy) |
+  | `npm run test:e2e` | 26 passed, 0 failed |
+  | `tests/backup.sh`, `npm audit` | pass, with the new tables and the logo; no known vulnerabilities |
+  | `cargo test --test pharmacy largest_opening -- --ignored --nocapture` | 2,000 batches: preview 1 s, submission 13 s, approval 7 s (debug build) |
+  | First CI runs on GitHub (52356663923, 52356926104) | **failed**: one API test, and up to 3 browser tests. The API test found a real fault: without `DB_CONNECTION` the app ran on the framework's default connection, without READ COMMITTED. Reproduced with an empty `DB_CONNECTION`, fixed in code. The browser tests ran out of their 20 s on a slow machine; they now get 90 s in CI |
+  | Not run | This version on staging |
+
 ## Per-task entry
 Date | Task ID | Phase | Status | Files | Tests and result | Blockers | Next task

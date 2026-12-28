@@ -1,5 +1,6 @@
 //! Tenants and the tenant context of a request. Design: docs/adr/002-tenancy-and-authorization.md
 mod commands;
+pub mod company;
 mod context;
 
 use laravel::db;

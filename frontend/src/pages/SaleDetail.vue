@@ -25,6 +25,9 @@ const load = () =>
     });
 onMounted(load);
 
+const company = computed(() => sale.value?.seller.company);
+const contact = computed(() => [company.value?.phone, company.value?.email, company.value?.website].filter(Boolean).join(', '));
+
 /** What each GST rate comes to. */
 const rates = computed(() => {
     const sums = new Map<string, { taxable: number; tax: number }>();
@@ -99,11 +102,17 @@ const print = () => window.print();
     </div>
     <article v-if="sale" class="max-w-md rounded-lg border bg-card p-4 text-sm print:max-w-full print:rounded-none print:border-0 print:p-0" aria-label="Receipt">
         <header class="text-center">
-            <h2 class="text-base font-semibold">{{ session.context!.tenant.name }}</h2>
-            <p>{{ sale.seller.name }}</p>
+            <img v-if="company?.logo_id" :src="`/api/v1/company/logos/${company.logo_id}`" alt="" class="mx-auto mb-2 max-h-16 max-w-48 object-contain" />
+            <h2 class="text-base font-semibold">{{ company?.name ?? session.context!.tenant.name }}</h2>
+            <p v-if="company?.legal_name && company.legal_name !== company.name">{{ company.legal_name }}</p>
+            <p v-if="company?.address" class="text-xs">{{ company.address }}</p>
+            <p v-if="contact" class="text-xs">{{ contact }}</p>
+            <p class="mt-1">{{ sale.seller.name }}</p>
             <p v-if="sale.seller.address">{{ sale.seller.address }}</p>
             <p v-if="sale.seller.phone">Phone {{ sale.seller.phone }}</p>
             <p v-if="sale.seller.gstin">GSTIN {{ sale.seller.gstin }}</p>
+            <p v-if="company?.pan">PAN {{ company.pan }}</p>
+            <p v-if="company?.registration_number">Company number {{ company.registration_number }}</p>
             <p v-if="sale.seller.drug_licence">Drug licence {{ sale.seller.drug_licence }}</p>
             <p class="my-2 border-y py-1 font-semibold">{{ sale.seller.live ? 'Tax invoice' : 'Trial receipt, not a tax invoice' }}</p>
         </header>
@@ -164,6 +173,7 @@ const print = () => window.print();
             </template>
         </dl>
         <p class="mt-2 text-xs text-muted-foreground">Sold by {{ sale.sold_by }}. Prices include GST.</p>
+        <p v-if="company?.invoice_note" class="mt-2 whitespace-pre-line border-t pt-2 text-xs">{{ company.invoice_note }}</p>
     </article>
     <template v-if="sale && session.here('payments.refund')">
         <template v-for="item in sale.returns" :key="item.id">

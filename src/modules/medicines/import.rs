@@ -1,14 +1,10 @@
 //! Adds many medicines from a CSV file: a preview that lists every problem, then all of them or none.
 //! The same file is sent twice and checked twice, so nothing has to be kept in between.
 use std::collections::{HashMap, HashSet};
-use std::fmt::Display;
-use std::str::FromStr;
 
 use laravel::db;
-use laravel::http::UploadedFile;
 use laravel::prelude::*;
-use laravel::validation::{InvalidInput, Validate, ValidationError, invalid};
-use serde::Serialize;
+use laravel::validation::{InvalidInput, invalid};
 use serde_json::{Value, json};
 
 use super::handlers::{MedicineInput, SaltInput, UnitInput, create};
@@ -18,10 +14,15 @@ use crate::modules::rbac::Permission;
 use crate::modules::tenants::Tenancy;
 use crate::shared::idempotency::{IdempotencyKey, once};
 use crate::shared::signature;
+use crate::shared::table::{self, Cells, MOST_SHOWN, Problem, Table, Upload};
 
 /// All of them are added in one transaction, which should end well within a minute.
-const MOST_ROWS: usize = 2000;
-const MOST_SHOWN: usize = 100;
+const TABLE: Table = Table {
+    of: "medicines",
+    most_rows: 2000,
+    is_column,
+    required: &["sku", "name", "form", "base_unit"],
+};
 /// `pack_1` to `pack_5` and `salt_1` to `salt_5`.
 const GROUPS: std::ops::RangeInclusive<usize> = 1..=5;
 
@@ -39,21 +40,6 @@ const COLUMNS: [&str; 12] = [
     "reorder_level",
     "base_unit",
 ];
-
-#[laravel::input]
-#[validate(authenticated)]
-pub struct Upload {
-    #[validate(required, extensions("csv"), max_kilobytes(2048))]
-    file: UploadedFile,
-}
-
-#[derive(Debug, PartialEq, Eq, Serialize)]
-struct Problem {
-    /// The line in the file, where the header is line 1.
-    line: u64,
-    column: String,
-    message: String,
-}
 
 struct Row {
     line: u64,
@@ -122,13 +108,14 @@ pub async fn store(
 
 /// The medicines in the file and everything that is wrong with them. A file that isn't a table at all is a 422.
 async fn read(tenant_id: i64, bytes: &[u8]) -> laravel::Result<(Vec<Row>, Vec<Problem>)> {
-    let Ok(text) = str::from_utf8(bytes) else {
-        invalid!(file => "The file isn't UTF-8. In Excel, save it as \"CSV UTF-8\".");
-    };
-    let (rows, mut problems) = parse(text)?;
+    let (rows, mut problems) = table::read(bytes, &TABLE, row)?;
 
     for row in &rows {
-        for (field, message) in broken_rules(&row.medicine).await? {
+        let mut broken = table::broken_rules(&row.medicine).await?;
+        if let Err(error) = row.medicine.check() {
+            broken.extend(table::refusals(error)?);
+        }
+        for (field, message) in broken {
             problems.push(Problem {
                 line: row.line,
                 column: column(&field, &row.unit_columns),
@@ -141,82 +128,6 @@ async fn read(tenant_id: i64, bytes: &[u8]) -> laravel::Result<(Vec<Row>, Vec<Pr
     problems.sort_by_key(|problem| problem.line);
 
     Ok((rows, problems))
-}
-
-fn parse(text: &str) -> laravel::Result<(Vec<Row>, Vec<Problem>)> {
-    let text = text.trim_start_matches('\u{feff}');
-    let mut reader = csv::ReaderBuilder::new()
-        .trim(csv::Trim::All)
-        .from_reader(text.as_bytes());
-    let mut columns = HashMap::new();
-    for (index, name) in reader.headers()?.iter().enumerate() {
-        let name = name.to_lowercase().replace(' ', "_");
-        if !is_column(&name) {
-            invalid!(file => format!("There is no column \"{name}\". Use the names in the template."));
-        }
-        if columns.insert(name.clone(), index).is_some() {
-            invalid!(file => format!("The column \"{name}\" is there twice."));
-        }
-    }
-    for name in ["sku", "name", "form", "base_unit"] {
-        if !columns.contains_key(name) {
-            invalid!(file => format!("The column \"{name}\" is missing."));
-        }
-    }
-
-    let (mut rows, mut problems) = (Vec::new(), Vec::new());
-    let mut lines = Lines { text, byte: 0, line: 1 };
-    for record in reader.records() {
-        let record = match record {
-            Ok(record) => record,
-            Err(error) => {
-                let line = lines.at(error.position());
-                invalid!(file => format!("Line {line} doesn't have as many cells as the first line."));
-            }
-        };
-        // Excel leaves empty lines at the end...
-        if record.iter().all(str::is_empty) {
-            continue;
-        }
-        if rows.len() == MOST_ROWS {
-            invalid!(file => format!("A file can hold {MOST_ROWS} medicines. Split it."));
-        }
-        let mut cells = Cells {
-            line: lines.at(record.position()),
-            record: &record,
-            columns: &columns,
-            problems: &mut problems,
-        };
-        rows.push(cells.row());
-    }
-    if rows.is_empty() {
-        invalid!(file => "The file holds no medicines.");
-    }
-
-    Ok((rows, problems))
-}
-
-/// Counts lines as a spreadsheet does. The reader's own count is one short after Windows line ends.
-struct Lines<'a> {
-    text: &'a str,
-    byte: usize,
-    line: u64,
-}
-
-impl Lines<'_> {
-    /// The line where the record at `position` starts. Ask in the order of the file.
-    fn at(&mut self, position: Option<&csv::Position>) -> u64 {
-        let bytes = self.text.as_bytes();
-        let mut end = position.map_or(self.byte, |position| position.byte() as usize);
-        // A record's position can be the line end before it...
-        while matches!(bytes.get(end), Some(b'\r' | b'\n')) {
-            end += 1;
-        }
-        self.line += bytes[self.byte..end].iter().filter(|byte| **byte == b'\n').count() as u64;
-        self.byte = end;
-
-        self.line
-    }
 }
 
 fn is_column(name: &str) -> bool {
@@ -235,164 +146,74 @@ fn is_column(name: &str) -> bool {
         })
 }
 
-struct Cells<'a> {
-    line: u64,
-    record: &'a csv::StringRecord,
-    columns: &'a HashMap<String, usize>,
-    problems: &'a mut Vec<Problem>,
-}
-
-impl Cells<'_> {
-    fn row(&mut self) -> Row {
-        let mut units = vec![UnitInput {
-            name: self.text("base_unit"),
-            quantity: 1,
-            barcode: self.code("base_unit_barcode"),
-            saleable: true,
-        }];
-        let mut unit_columns = vec!["base_unit".to_owned()];
-        let mut composition = Vec::new();
-        for n in GROUPS {
-            let (pack, quantity) = (format!("pack_{n}"), format!("pack_{n}_quantity"));
-            let (name, barcode) = (self.text(&pack), self.code(&format!("{pack}_barcode")));
-            if !name.is_empty() || !self.text(&quantity).is_empty() || barcode.is_some() {
-                if self.text(&quantity).is_empty() {
-                    self.problem(&quantity, "Say how many base units the pack holds.");
-                }
-                units.push(UnitInput {
-                    name,
-                    quantity: self.number(&quantity, "Enter a whole number.").unwrap_or(2),
-                    barcode,
-                    saleable: true,
-                });
-                unit_columns.push(pack);
+fn row(cells: &mut Cells) -> Row {
+    let mut units = vec![UnitInput {
+        name: cells.text("base_unit"),
+        quantity: 1,
+        barcode: cells.code("base_unit_barcode"),
+        saleable: true,
+    }];
+    let mut unit_columns = vec!["base_unit".to_owned()];
+    let mut composition = Vec::new();
+    for n in GROUPS {
+        let (pack, quantity) = (format!("pack_{n}"), format!("pack_{n}_quantity"));
+        let (name, barcode) = (cells.text(&pack), cells.code(&format!("{pack}_barcode")));
+        if !name.is_empty() || !cells.text(&quantity).is_empty() || barcode.is_some() {
+            if cells.text(&quantity).is_empty() {
+                cells.problem(&quantity, "Say how many base units the pack holds.");
             }
-            let (salt, strength) = (self.text(&format!("salt_{n}")), self.text(&format!("strength_{n}")));
-            if !salt.is_empty() || !strength.is_empty() {
-                composition.push(SaltInput { salt, strength });
-            }
+            units.push(UnitInput {
+                name,
+                quantity: cells.number(&quantity, "Enter a whole number.").unwrap_or(2),
+                barcode,
+                saleable: true,
+            });
+            unit_columns.push(pack);
         }
-
-        let medicine = MedicineInput {
-            sku: self.code("sku").unwrap_or_default(),
-            name: self.text("name"),
-            generic_name: self.optional("generic_name"),
-            form: self.text("form"),
-            manufacturer: self.optional("manufacturer"),
-            classification: self.classification(),
-            prescription_required: self.yes("prescription_required"),
-            hsn_code: self.optional("hsn_code"),
-            gst_rate: self.number("gst_rate", "Enter a number, such as 12 or 12.5, without %."),
-            cold_chain: self.yes("cold_chain"),
-            reorder_level: self.number("reorder_level", "Enter a whole number."),
-            status: MedicineStatus::Active,
-            units,
-            composition,
-        };
-
-        Row {
-            line: self.line,
-            medicine,
-            unit_columns,
+        let (salt, strength) = (cells.text(&format!("salt_{n}")), cells.text(&format!("strength_{n}")));
+        if !salt.is_empty() || !strength.is_empty() {
+            composition.push(SaltInput { salt, strength });
         }
     }
 
-    fn problem(&mut self, column: &str, message: impl Display) {
-        self.problems.push(Problem {
-            line: self.line,
-            column: column.to_owned(),
-            message: message.to_string(),
-        });
-    }
-
-    fn text(&self, column: &str) -> String {
-        let cell = self.columns.get(column).and_then(|index| self.record.get(*index));
-
-        cell.unwrap_or_default().to_owned()
-    }
-
-    fn optional(&self, column: &str) -> Option<String> {
-        Some(self.text(column)).filter(|text| !text.is_empty())
-    }
-
-    /// A SKU or barcode. Excel shows a long number as 8.90123E+12 and saves it like that, which loses digits.
-    fn code(&mut self, column: &str) -> Option<String> {
-        let code = self.optional(column)?;
-        if code.to_uppercase().contains("E+") && f64::from_str(&code).is_ok() {
-            self.problem(
-                column,
-                "Excel has shortened this number. Format the column as text and enter it again.",
-            );
-        }
-
-        Some(code)
-    }
-
-    fn number<T: FromStr>(&mut self, column: &str, message: &str) -> Option<T> {
-        let number = self.optional(column)?.parse().ok();
-        if number.is_none() {
-            self.problem(column, message);
-        }
-
-        number
-    }
-
-    fn yes(&mut self, column: &str) -> bool {
-        match self.text(column).to_lowercase().as_str() {
-            "yes" | "y" | "true" | "1" => true,
-            "" | "no" | "n" | "false" | "0" => false,
-            _ => {
-                self.problem(column, "Enter yes or no.");
-                false
-            }
-        }
-    }
-
-    fn classification(&mut self) -> Classification {
-        let text = self.text("classification").to_lowercase().replace(' ', "_");
-        if text.is_empty() {
-            return Classification::Unclassified;
-        }
-
-        serde_json::from_value(json!(text)).unwrap_or_else(|_| {
-            self.problem(
-                "classification",
-                "Enter over_the_counter, schedule_h, schedule_h1 or schedule_x, or leave it empty for the pharmacist.",
-            );
-            Classification::Unclassified
-        })
-    }
-}
-
-/// What the form for one medicine would refuse, by field.
-async fn broken_rules(medicine: &MedicineInput) -> laravel::Result<Vec<(String, String)>> {
-    let list = |invalid: &InvalidInput| {
-        invalid
-            .errors()
-            .iter()
-            .flat_map(|(field, messages)| {
-                messages
-                    .iter()
-                    .map(|message| (field.to_string(), message.to_string()))
-                    .collect::<Vec<_>>()
-            })
-            .collect::<Vec<_>>()
+    let medicine = MedicineInput {
+        sku: cells.code("sku").unwrap_or_default(),
+        name: cells.text("name"),
+        generic_name: cells.optional("generic_name"),
+        form: cells.text("form"),
+        manufacturer: cells.optional("manufacturer"),
+        classification: classification(cells),
+        prescription_required: cells.yes("prescription_required"),
+        hsn_code: cells.optional("hsn_code"),
+        gst_rate: cells.number("gst_rate", "Enter a number, such as 12 or 12.5, without %."),
+        cold_chain: cells.yes("cold_chain"),
+        reorder_level: cells.number("reorder_level", "Enter a whole number."),
+        status: MedicineStatus::Active,
+        units,
+        composition,
     };
-    let mut broken = match medicine.validate().await {
-        Ok(()) => Vec::new(),
-        Err(ValidationError::Invalid(invalid)) => list(&invalid),
-        Err(ValidationError::Failed(error)) => return Err(error),
-    };
-    if let Err(error) = medicine.check() {
-        match error.downcast_ref::<InvalidInput>() {
-            Some(invalid) => broken.extend(list(invalid)),
-            None => return Err(error),
-        }
-    }
 
-    Ok(broken)
+    Row {
+        line: cells.line,
+        medicine,
+        unit_columns,
+    }
 }
 
+fn classification(cells: &mut Cells) -> Classification {
+    let text = cells.text("classification").to_lowercase().replace(' ', "_");
+    if text.is_empty() {
+        return Classification::Unclassified;
+    }
+
+    serde_json::from_value(json!(text)).unwrap_or_else(|_| {
+        cells.problem(
+            "classification",
+            "Enter over_the_counter, schedule_h, schedule_h1 or schedule_x, or leave it empty for the pharmacist.",
+        );
+        Classification::Unclassified
+    })
+}
 /// The column for a field such as `units.1.quantity`.
 fn column(field: &str, unit_columns: &[String]) -> String {
     let parts: Vec<_> = field.split('.').collect();
