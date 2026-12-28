@@ -13,4 +13,9 @@ Receivable/payable, journals, cash shifts, expenses, statements, ageing, trial b
 ## Acceptance
 Balanced journals, ledger reconciliation, approval and locked periods.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/accounting` (ADR-004). One balanced entry for each posted document, customer and supplier ledgers, a trial balance for a branch, entries by hand with reversal, and days closed for the whole organization.
+
+Not built: accounts of the tenant's own, bank reconciliation, financial years with closing entries. Ageing and profit and loss come with the reports in Phase 07.

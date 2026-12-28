@@ -13,4 +13,11 @@ Requisition, PO, approval, GRN, matching invoice, trade/bonus schemes, landed co
 ## Acceptance
 10+1 purchase, partial receipt, repeated posting safe; no stock duplication.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Orders with approval, goods receipts with free goods, invoice matching, returns (`src/modules/purchases`).
+
+Not built: Requisitions; freight and other landed costs; attachments.
+
+Phase 10: a new receipt can be filled in from the supplier's invoice (ADR-009). The person chooses the pack of every line. The form now has a discount too.

@@ -13,4 +13,4 @@ Action keys, role assignment, branch scope and approval boundaries.
 ## Acceptance
 Positive and negative role tests, no cost or patient data leak.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. Implemented in Phase 01: src/modules/rbac/ and ADR-002.

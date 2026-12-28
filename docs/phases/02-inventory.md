@@ -1,6 +1,6 @@
 # Phase 02 — Inventory
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 (results in ../PROGRESS.md)
 
 ## Deliverables
 Normalized master, composition and unit conversions; batches, balances, ledger, expiry exclusion, reservations and count/adjustment.

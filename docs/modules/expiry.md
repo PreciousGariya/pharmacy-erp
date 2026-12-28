@@ -13,4 +13,9 @@ Configurable alert windows, FEFO cutoff, supplier expiry return, quarantine, dis
 ## Acceptance
 Expired/unknown/recall batches blocked; return/disposal traceable.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/expiry` lists stock that expires soon, has expired, was recalled or is damaged, with its supplier and cost. Sales skip it by date and status, so nobody has to move it first. It leaves as a return to the supplier or as a disposal with method, witness and certificate, approved by a second person.
+
+Not built: alert windows of the tenant's own; the home page looks 90 days ahead.

@@ -1,0 +1,4 @@
+# The password comes from MYSQL_PWD
+[client]
+host = mysql
+user = pharmacy_backup

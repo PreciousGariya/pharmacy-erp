@@ -13,4 +13,9 @@ Contacts, GSTIN, licence, credit terms, products and outstanding.
 ## Acceptance
 No duplicate supplier invoices; scoped supplier ledger.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Supplier master shared by all branches (`src/modules/suppliers`).
+
+Not built: The supplier ledger comes in Phase 05; products per supplier.

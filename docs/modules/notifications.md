@@ -13,4 +13,11 @@ Expiry/low stock alerts, optional SMS and WhatsApp with preferences, retries and
 ## Acceptance
 Idempotent outbox, no sensitive content leakage.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/notifications` counts what needs attention for the home page: recalled, expired and expiring batches, medicines below their reorder level, prescriptions to check, licences and sign-offs that end.
+
+Not built: SMS, WhatsApp and email. They need a provider, consent and approved templates.
+
+Phase 09: the home page counts online orders that wait for an answer.

@@ -1,6 +1,6 @@
 # Phase 05 — Payments Accounts
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 (results in ../PROGRESS.md). No real payment provider is connected.
 
 ## Deliverables
 Provider adapters, split/credit/advance, allocations, refunds, cash shifts, journal and customer/supplier ledgers.

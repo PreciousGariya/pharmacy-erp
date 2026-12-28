@@ -1,6 +1,6 @@
 # Phase 08 — Hmis Hospital Wholesale
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 with a synthetic hospital (results in ../PROGRESS.md). COCO HMIS itself was never connected.
 
 ## Deliverables
 Secure external mapping and events; OPD/IPD, ward indent, issue/return/discharge posting; wholesale pricing/terms and pack sales.

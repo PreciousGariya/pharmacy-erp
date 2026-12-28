@@ -13,4 +13,9 @@ Warehouse, rack, bin, storage class, cold-chain observations and location permis
 ## Acceptance
 Location scope and eligible stock enforced.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Flat list of locations per branch with a storage kind (`src/modules/warehouse`).
+
+Not built: Racks and bins as a tree; temperature readings; permissions per location.

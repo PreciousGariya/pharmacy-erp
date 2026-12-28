@@ -1,6 +1,6 @@
 # Phase 03 — Procurement
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 (results in ../PROGRESS.md)
 
 ## Deliverables
 Supplier master, PO/approval, GRN, matched invoice, bonus stock, return, transfer and warehouse controls.

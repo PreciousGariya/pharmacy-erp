@@ -13,4 +13,11 @@ Estimate/draft, atomic posting, invoice sequence, historical snapshots, return/r
 ## Acceptance
 Quantity and refund limits; no hard deletion of posted docs.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
+
+## Implemented
+Pricing (`cart`), checkout, holds, receipt and returns (`src/modules/sales`). A cart line sold from two batches becomes two sale lines, each with its own price, tax and cost. The seller’s details are copied to the sale.
+
+Not built: Cancelling is a return of everything. There is no time limit on returns: the owner must set one. The receipt says “Trial receipt, not a tax invoice” until compliance is signed off.
+
+Phase 08: `src/modules/sales/wholesale.rs` holds wholesale prices by quantity. An invoice keeps its buyer's details and the day it is due.

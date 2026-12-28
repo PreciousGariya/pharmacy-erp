@@ -1,13 +1,13 @@
 # Logical database design
-Proposed model, not executable migrations. All tenant-owned entities carry tenant_id, timestamps and actor where relevant. Use composite foreign keys for scope and indexes based on explain plans. Use immutable posted rows and linked reversals. Opaque IDs or BIGINT internal IDs based on chosen framework; identifiers exposed externally must not bypass authorization.
+Implemented so far: tenants, branches, users, tenant_memberships, roles, role_permissions, user_roles and audit_events (Phase 01); medicines to stock_adjustment_lines (Phase 02); idempotency_keys to transfer_receipts (Phase 03); prescriptions to payment_allocations (Phase 04); customers, cash_shifts, cash_movements, journal_entries, journal_lines and payment_events (Phase 05, where accounts are a list in code and refunds are payments out); licences, compliance_signoffs, schedule_policies, prescription_scans, recalls and recall_actions (Phase 06, where the register is a query over sales and disposals are stock_adjustments); report_exports (Phase 07; reports themselves are queries over posted data); integrations, integration_medicines, integration_events, encounters, integration_outbox, integration_outbox_heads, wards, ward_requests, ward_request_items, ward_movements and wholesale_prices (Phase 08); plans, subscriptions, shops, catalogue_items, online_orders and online_order_items (Phase 09); assistant_settings (Phase 10). The migrations in database/migrations/ are the exact definition and differ from the table below where they had to: packs and barcodes are `medicine_units`, warehouses are `locations`, counts are `stock_adjustments`, sale allocations are `sale_items` (one for each batch) with their stock movements, and stock on the way is `transfer_lots`. The rest is a proposed model. All tenant-owned entities carry tenant_id, timestamps and actor where relevant. Use composite foreign keys for scope and indexes based on explain plans. Use immutable posted rows and linked reversals. Opaque IDs or BIGINT internal IDs based on chosen framework; identifiers exposed externally must not bypass authorization.
 
 | Table | Essential fields / constraints |
 |---|---|
 | tenants | id, name, slug unique, state, mode, timezone |
 | branches | tenant_id, code unique in tenant, address, tax profile, licence profile |
 | warehouses, locations | tenant_id, branch_id, code, type, parent/location |
-| users, tenant_memberships, branch_memberships | identities, membership state and scoped links |
-| roles, permissions, role_permissions, user_roles | tenant-defined roles, action scopes, assignments |
+| users, tenant_memberships | identities (with encrypted two-factor credentials) and membership state |
+| roles, role_permissions, user_roles | tenant-defined roles; permission keys, defined in code; assignments, where `branch_id` NULL means every branch (ADR-002) |
 | medicine_categories, manufacturers, salts | normalized names and status |
 | medicines | SKU unique tenant, brand, generic, form, classification, prescription_required, HSN, tax_rate_id, base_unit, active |
 | medicine_compositions | medicine_id, salt_id, strength amount, strength unit |

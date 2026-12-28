@@ -1,6 +1,6 @@
 # Phase 07 — Reports
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 (results in ../PROGRESS.md). An accountant must check the GST reports before filing.
 
 ## Deliverables
 Report catalog, definitions, scoped filters/export, inventory valuation, sales, purchase, margins, GST data, ageing, audit.

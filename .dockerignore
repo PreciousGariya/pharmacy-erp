@@ -1,0 +1,18 @@
+# Only what the build needs, so that no secret or stored file can get into an image
+*
+!Cargo.toml
+!Cargo.lock
+!build.rs
+!src
+!database
+!scripts/backup.sh
+!scripts/restore.sh
+!docker/nginx
+!docker/mysql/backup.cnf
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+**/.env*

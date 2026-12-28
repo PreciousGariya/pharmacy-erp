@@ -13,4 +13,11 @@ Optional walk-in, contact, UHID mapping, credit, advance and ledger; consent pre
 ## Acceptance
 Access scoped; avoid unnecessary personal data.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/customers`. Name, contact, GSTIN, credit limit, balance and ledger. A walk-in needs no record. Only an approver of payments changes a credit limit.
+
+A customer is retail or wholesale. A wholesale one has a drug licence, its last day, and days to pay (ADR-007).
+
+Not built: consent preferences, because nothing is sent to customers yet. Hospital patients aren't customers: their visits are in `src/modules/hmis`.

@@ -1,0 +1,22 @@
+# Local MySQL only: docker compose up -d --wait
+services:
+    mysql:
+        image: mysql:8.4
+        environment:
+            MYSQL_DATABASE: pharmacy
+            MYSQL_USER: pharmacy
+            MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+            MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+        ports:
+            - '127.0.0.1:3309:3306'
+        volumes:
+            - mysql-data:/var/lib/mysql
+            - ./docker/mysql/01-test-databases.sql:/docker-entrypoint-initdb.d/01-test-databases.sql:ro
+        healthcheck:
+            # TCP only answers once initialization has finished...
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent']
+            interval: 3s
+            retries: 40
+
+volumes:
+    mysql-data:

@@ -1,6 +1,6 @@
 # Phase 00 — Foundation
 
-Status: NOT STARTED
+Status: VERIFIED 2026-12-28 — ADR-001 approved by the owner
 
 ## Deliverables
 Identify exact Laravel Rust framework/version, confirm license and supported runtime; official scaffold, DB transactions/migrations, auth/HTTP and jobs smoke tests; define actual CI/test commands.

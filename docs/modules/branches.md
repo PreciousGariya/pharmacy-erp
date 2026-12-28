@@ -13,4 +13,4 @@ Branch, warehouse linkage, licence, invoice sequence, time zone and register.
 ## Acceptance
 Invalid branch context rejected; unique branch codes.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. Phase 01 part implemented: src/modules/branches/. Tax and licence profiles, counters and invoice sequences come with the phases that use them.

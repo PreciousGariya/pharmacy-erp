@@ -1,0 +1,3 @@
+sku,name,generic_name,form,manufacturer,classification,prescription_required,hsn_code,gst_rate,cold_chain,reorder_level,base_unit,base_unit_barcode,pack_1,pack_1_quantity,pack_1_barcode,pack_2,pack_2_quantity,pack_2_barcode,salt_1,strength_1,salt_2,strength_2,salt_3,strength_3
+EXAMPLE-1,Example tablets 500,Example generic,tablet,Example Pharma,,no,3004,12,no,100,tablet,,strip,10,EXAMPLE0001,box,100,,Example salt A,500 mg,Example salt B,65 mg,,
+EXAMPLE-2,Example syrup,,syrup,Example Pharma,,no,3004,12,no,20,bottle,EXAMPLE0002,,,,,,,Example salt A,120 mg/5 ml,,,,

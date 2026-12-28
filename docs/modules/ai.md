@@ -13,4 +13,11 @@ Supplier invoice OCR into draft, prescription OCR with human verification, reord
 ## Acceptance
 No automatic clinical approval, no direct write from AI, review and audit.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md.
+
+## Implemented
+`src/modules/ai` (ADR-009). The assistant copies a supplier's invoice or a prescription into a form, and finds the report that answers a question. It has no tools and saves nothing. It is off until the server's `AI_PROVIDER` names a provider and the tenant's administrator turns each job on, on the page "Assistant". `ai:evaluate` measures it on synthetic papers.
+
+The reorder forecast is plain arithmetic in `src/modules/reports/forecast.rs`, shown as a report.
+
+Not done: a measurement with a real model. The synthetic papers are typed, so they say nothing about handwriting. Not built: orders made from the forecast, answers in words, learning from corrections.

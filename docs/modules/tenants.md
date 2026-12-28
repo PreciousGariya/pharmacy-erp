@@ -13,4 +13,6 @@ Create tenant, mode, status and scoped configuration; suspension without data lo
 ## Acceptance
 Cross-tenant denial and tenant-scoped jobs.
 
-Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. No implementation exists yet.
+Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. Phase 01 part implemented: src/modules/tenants/ and ADR-002.
+
+Phase 09: a platform administrator adds and suspends tenants on the page "Service". Suspension keeps all data.
