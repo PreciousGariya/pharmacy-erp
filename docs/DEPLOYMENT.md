@@ -1,0 +1,5 @@
+# Deployment plan
+Dev/staging/prod separated. After framework verification, create reproducible Docker build pinned by version; runtime as non-root, no dev tools in runtime image, Nginx HTTPS, separate worker and API. MySQL least-privileged service users, Redis private network if chosen, protected storage, secret injection. No database exposed publicly.
+
+CI: format/lint, dependency/security checks, unit/integration tests on synthetic MySQL, frontend checks, migration compatibility, build image, deploy staging, E2E, approval, controlled prod rollout. Before release take verified backup; migration compatibility and explicit rollback/recovery plan. Never assume destructive schema rollback is safe.
+Observability: health/readiness endpoints, request ID, latency/error/queue metrics, slow queries, stock/ledger reconciliation, alerts and log redaction. Nightly backup policy with tested restore, encrypted off-host copies, retention according to approved rules; set RPO/RTO with owner. Document tenant-specific disaster recovery and incident contacts.

@@ -1,0 +1,9 @@
+[package]
+name = "pharmacy-erp"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Phase 0: select and verify the exact Laravel Rust framework and its supported
+# database, async runtime, HTTP, auth and migration crates before adding dependencies.
+[dependencies]
