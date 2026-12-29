@@ -16,7 +16,7 @@ Keyboard flow, double-submit protection, server recalculation and receipt.
 Refer to ../BUSINESS_RULES.md, ../DATABASE_DESIGN.md, ../SECURITY_RBAC.md and ../TESTING.md. 
 
 ## Implemented
-The point of sale page and its rules live in `src/modules/sales`; there is no separate `pos` module. Scan or search, packs, discount within the branch limit, holds for 30 minutes, prescription, split payment, change, F2/F8/F9.
+The point of sale page and its rules live in `src/modules/sales`; there is no separate `pos` module. Scan or search, packs, discount within the branch limit, holds for 30 minutes, prescription, split payment, change, F2/F4/F8/F9 (F4 prints the last receipt).
 
 Not built: Choosing a batch works through the API but has no button yet. A cash shift belongs to a person; there are no separate counters.
 

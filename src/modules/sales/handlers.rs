@@ -99,7 +99,20 @@ struct ReturnRow {
     reason: String,
     total: Decimal,
     refunded: Decimal,
+    posted_by: String,
     created_at: Timestamp,
+}
+
+/// What a credit note says of one line of the sale.
+#[derive(Serialize, db::FromRow)]
+struct ReturnItemRow {
+    #[serde(skip)]
+    sale_return_id: i64,
+    sale_item_id: i64,
+    quantity: i64,
+    taxable: Decimal,
+    tax: Decimal,
+    total: Decimal,
 }
 
 /// A sale of the branch as its receipt shows it.
@@ -138,11 +151,28 @@ pub async fn find(tenancy: &Tenancy, branch_id: i64, id: i64) -> laravel::Result
     let returns = db::query!(
         "SELECT r.id, r.number, r.reason, r.total,
              COALESCE((SELECT SUM(a.amount) FROM payment_allocations a WHERE a.sale_return_id = r.id), 0) AS refunded,
-             r.created_at
-         FROM sale_returns r WHERE r.tenant_id = {tenant_id} AND r.sale_id = {id} ORDER BY r.id"
+             u.name AS posted_by, r.created_at
+         FROM sale_returns r JOIN users u ON u.id = r.posted_by
+         WHERE r.tenant_id = {tenant_id} AND r.sale_id = {id} ORDER BY r.id"
     )
     .select_as::<ReturnRow>()
     .await?;
+    let returned = db::query!(
+        "SELECT i.sale_return_id, i.sale_item_id, i.quantity, i.taxable, i.tax, i.total
+         FROM sale_return_items i JOIN sale_returns r ON r.id = i.sale_return_id
+         WHERE r.tenant_id = {tenant_id} AND r.sale_id = {id} ORDER BY i.id"
+    )
+    .select_as::<ReturnItemRow>()
+    .await?;
+    let returns: Vec<_> = returns
+        .iter()
+        .map(|entry| {
+            let mut value = json!(entry);
+            let items = returned.iter().filter(|item| item.sale_return_id == entry.id);
+            value["items"] = json!(items.collect::<Vec<_>>());
+            value
+        })
+        .collect();
     let payments = payments::of_sale(tenant_id, id).await?;
     let mut open = &sale.total - &sale.returned;
     for payment in &payments {

@@ -7,10 +7,12 @@ import FormField from '@/components/FormField.vue';
 import MedicinePicker from '@/components/MedicinePicker.vue';
 import ModalForm from '@/components/ModalForm.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import SalePaper from '@/components/SalePaper.vue';
 import SelectField from '@/components/SelectField.vue';
 import { Button } from '@/components/ui/button';
 import { ApiError, api, newKey } from '@/lib/api';
 import { formatDate, formatTime, money, optional, packName, paise, rupeesOf } from '@/lib/format';
+import { printPaper, usePaper } from '@/lib/paper';
 import { useRequest } from '@/lib/request';
 import type { CartItem, CashShift, Customer, Medicine, OnlineOrder, PaymentMode, Prescription, Quote, Sale, Unit } from '@/lib/types';
 import { useSession } from '@/stores/session';
@@ -39,6 +41,8 @@ const quote = ref<Quote>();
 const pricing = useRequest();
 const checkout = useRequest();
 const sold = ref<Sale>();
+const paper = usePaper();
+const printSold = () => sold.value && printPaper(`Invoice ${sold.value.number}`);
 const customer = reactive({ name: '', phone: '' });
 const account = ref<Customer>();
 /** Whether the user can take cash: it needs an open shift. */
@@ -365,7 +369,7 @@ async function dropHold(held: Hold) {
 }
 
 function shortcut(event: KeyboardEvent) {
-    const actions: Record<string, () => unknown> = { F2: focusSearch, F8: startHold, F9: pay };
+    const actions: Record<string, () => unknown> = { F2: focusSearch, F4: printSold, F8: startHold, F9: pay };
     const action = actions[event.key];
     if (action && !holding.value && !locked.value && !event.repeat) {
         event.preventDefault();
@@ -390,7 +394,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <PageHeader title="Point of sale" description="F2 search, F8 hold, F9 take payment." />
+    <PageHeader title="Point of sale" description="F2 search, F4 print the last receipt, F8 hold, F9 take payment." />
     <div v-if="sold" role="status" class="mb-4 rounded-md border border-primary bg-card p-3">
         Sold <strong>{{ sold.number }}</strong> for {{ money(sold.total) }}.
         <template v-for="payment in sold.payments" :key="payment.id">
@@ -398,7 +402,10 @@ onBeforeUnmount(() => {
         </template>
         {{ ' ' }}
         <RouterLink :to="`/sales/${sold.id}`" class="underline underline-offset-4">Receipt</RouterLink>
+        <Button variant="outline" size="sm" class="ml-3" aria-keyshortcuts="F4" @click="printSold">Print</Button>
     </div>
+    <!-- Out of sight but laid out, as its height sets the length of the paper... -->
+    <SalePaper v-if="sold" :sale="sold" :paper="paper" class="absolute right-full print:static" inert aria-hidden="true" />
     <p v-if="!drawer" class="mb-4 rounded-md border bg-card p-3 text-sm">
         You can’t take cash yet.
         <RouterLink to="/cash-shifts" class="underline underline-offset-4">Open your cash shift</RouterLink>

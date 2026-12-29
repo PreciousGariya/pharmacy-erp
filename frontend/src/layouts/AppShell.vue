@@ -69,7 +69,7 @@ const selected = (event: Event) => Number((event.target as HTMLSelectElement).va
     >
         Skip to content
     </a>
-    <div class="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
+    <div class="min-h-screen md:grid md:grid-cols-[16rem_minmax(0,1fr)] print:block print:min-h-0">
         <aside class="border-b bg-card md:sticky md:top-0 md:flex md:h-screen md:flex-col md:border-b-0 md:border-r print:hidden">
             <div class="flex h-14 shrink-0 items-center justify-between gap-2 px-4 md:border-b">
                 <span class="flex min-w-0 items-center gap-2.5 font-semibold">

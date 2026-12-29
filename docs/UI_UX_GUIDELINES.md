@@ -22,5 +22,6 @@ Keyboard shortcuts discoverable: Ctrl+K global search, configurable POS scan/sea
 - Home: shortcuts and alerts for the person's own permissions, sales of 14 days from the report "Sales by day" for who may read it, and a setup guide for administrators. The guide looks at real data and disappears when done or hidden.
 - `StatusBadge` gives a status one colour on every page: green is done, amber waits for someone, red needs care, grey is over. The word is always there too.
 - `ListState` has the loading and empty states, `ModalForm` confirms in the corner when a form has done its work, `.panel` is the one card style. Colours are tokens in the style sheet.
+- A page with something to print on its own paper puts it in a `.paper-frame` at its top level: nothing else on the page prints then (`SalePaper.vue`).
 
 Not built: breadcrumbs, recent tabs, saved views, density control, dark mode.

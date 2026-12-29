@@ -52,7 +52,7 @@ Versioned /api/v1; JSON; session or secure token as verified in Phase 0. Tenant/
 | GET/POST | /prescriptions 🔑 | prescriptions.view; .dispense | |
 | POST | /prescriptions/{id}/decision | prescriptions.verify | `{verify}` |
 | POST | /sales/quote | sales.create | Prices a cart; each line says why it can't be sold |
-| GET/POST | /sales 🔑, GET /sales/{id} | any sales permission, payments.refund or .approve; sales.post | The checkout sends `expected_total`; another total is a `409` |
+| GET/POST | /sales 🔑, GET /sales/{id} | any sales permission, payments.refund or .approve; sales.post | The checkout sends `expected_total`; another total is a `409`. Each of `returns` has its `items`, for the credit note |
 | POST | /sales/{id}/returns 🔑 | sales.return | To quarantine or damaged |
 | GET/POST, DELETE | /held-sales 🔑, /held-sales/{id} | sales.create | |
 | GET/POST, PUT | /customers, /customers/{id} | any sales permission or payments.approve; sales.create | A credit limit needs payments.approve |

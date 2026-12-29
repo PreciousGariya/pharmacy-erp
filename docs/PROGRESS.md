@@ -201,5 +201,16 @@ Status keys: NOT STARTED / IN PROGRESS / BLOCKED / VERIFIED.
   | `tests/backup.sh` | pass: 82 tables and 7 files. Without a local `mysql` and without `MYSQL_RUN` its helper called itself until it crashed; it now stops with a message |
   | Not run | Browser tests against staging on this machine (CI does that); browsers other than Chrome; a screen reader |
 
+- 2026-12-29 | Printable receipts, invoices and credit notes | after 10 | VERIFIED as PDF from Chrome | src/modules/sales/handlers.rs, SalePaper.vue, lib/paper.ts, SaleDetail.vue, PointOfSale.vue, AppShell.vue, no migration | results below | an accountant's confirmation of fields and titles; a real receipt printer | see HANDOFF.md
+
+  | Command | Result |
+  |---|---|
+  | `cargo fmt`, `cargo clippy --locked --all-targets -- -D warnings`, `npm run check` | pass |
+  | `cargo test --locked` | 90 passed, 0 failed, 3 on request |
+  | `npm run test:e2e` | 31 passed, 0 failed. The run before had 1 failure: the new test used a cash shift that belongs to another test |
+  | PDFs of 50 lines and of a return | one page on 80 and 58 mm rolls, 3 pages on A4, 6 on A5, 1 for the credit note. The first PDFs were squeezed into the width of the hidden menu; fixed for every page that prints |
+  | `scripts/staging.sh`, `tests/staging.sh` | pass |
+  | Not run | A real receipt printer; browsers other than Chrome; the paper with a wide logo or a very long address |
+
 ## Per-task entry
 Date | Task ID | Phase | Status | Files | Tests and result | Blockers | Next task

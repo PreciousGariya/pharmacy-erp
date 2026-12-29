@@ -330,7 +330,16 @@ export interface Sale extends SaleSummary {
     }[];
     /** What the customer still owes on it. Below zero, it may be refunded. */
     open: string;
-    returns: { id: number; number: string; reason: string; total: string; refunded: string; created_at: string }[];
+    returns: {
+        id: number;
+        number: string;
+        reason: string;
+        total: string;
+        refunded: string;
+        posted_by: string;
+        created_at: string;
+        items: { sale_item_id: number; quantity: number; taxable: string; tax: string; total: string }[];
+    }[];
     payments: { id: number; direction: 'in' | 'out'; mode: PaymentMode; amount: string; tendered: string | null; reference: string | null }[];
 }
 

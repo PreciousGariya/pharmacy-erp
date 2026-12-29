@@ -21,3 +21,12 @@ Pricing (`cart`), checkout, holds, receipt and returns (`src/modules/sales`). A 
 Not built: Cancelling is a return of everything. There is no time limit on returns: the owner must set one. The receipt says “Trial receipt, not a tax invoice” until compliance is signed off.
 
 Phase 08: `src/modules/sales/wholesale.rs` holds wholesale prices by quantity. An invoice keeps its buyer's details and the day it is due.
+
+## Printing
+`SalePaper.vue` and `lib/paper.ts` show a sale as it prints: a receipt on an 80 or 58 mm roll, an invoice on A4 or sideways A5, and a credit note for each return, on any of them. Nothing is calculated again: amounts, tax and the seller's and buyer's details are those stored with the sale. Only what each GST rate comes to is added up from its lines.
+- The paper is chosen beside the document and remembered in that browser, because it belongs to the printer.
+- A roll is one page as long as its contents. Sheets repeat the table's headings and carry the number and "page 1 of 2".
+- The point of sale prints the last sale with "Print" or F4, without leaving the page.
+- A branch that isn't signed off prints "Trial …, not a tax …" on all three.
+
+To confirm with an accountant: the fields and titles (settings.md). Printed only to PDF from Chrome so far, never on a receipt printer. Not built: printing without the browser's print window, a cash drawer signal, printed quotations and supplier documents.

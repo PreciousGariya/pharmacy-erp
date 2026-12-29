@@ -39,6 +39,7 @@ Settle the open decisions. What can be built without them, in this order:
 - Who validates tax and compliance rules; deployment topology; whether full accounting and SaaS subscriptions are in the first release.
 
 ## Known gaps
+- Printing was only checked as PDF from Chrome, never on a real receipt printer.
 - Invoices show one GST amount for each rate, without CGST, SGST or IGST, and there is no composition scheme: an accountant must say what is needed (docs/modules/settings.md).
 - Not built: categories, requisitions, landed costs such as freight, rack and bin trees, temperature readings.
 - Staging has only run on the development machine. Base images aren't scanned for vulnerabilities or pinned by digest. Backups aren't copied off the server or watched by anything: the operator must set that up (docs/DEPLOYMENT.md).
@@ -48,6 +49,13 @@ Settle the open decisions. What can be built without them, in this order:
 - Not built: billing for plans, delivery of online orders, SMS, WhatsApp and email alerts, approval of a changed medicine class.
 
 ## Log
+**2026-12-29 · Claude Code · Printable receipts, invoices and credit notes**
+- Outcome: a sale prints as a receipt (80 or 58 mm) or an invoice (A4 or A5), a return as a credit note, and the point of sale prints with F4.
+- Fixed: anything printed on wide paper, also reports and the register, was squeezed into the width of the hidden menu.
+- Files: src/modules/sales/handlers.rs, frontend/src/{components/SalePaper.vue,lib/paper.ts,pages/SaleDetail.vue,pages/PointOfSale.vue,layouts/AppShell.vue,styles/app.css}, frontend/e2e/print.spec.ts and docs.
+- Migrations: none.
+- Results: see docs/PROGRESS.md.
+
 **2026-12-29 · Claude Code · Clearer, easier UI**
 - Outcome: grouped menu, "Jump to…" with Ctrl+K, a home page with real sales figures, shortcuts and a setup guide, one colour per status, clearer lists, forms and sign-in.
 - Files: frontend/src, frontend/e2e/shell.spec.ts, scripts/staging.sh, tests/backup.sh and docs.

@@ -22,6 +22,8 @@ Company profile (`src/modules/tenants/company.rs`, page "Company"): name, legal 
 - Only the shape of tax numbers is checked, never whether they are registered.
 - Logos are PNG or JPG, checked by content, encrypted like other files and shown to members only. Earlier logos stay for old invoices.
 
-To confirm with an accountant: which of these an invoice must show, and whether it must split GST into CGST and SGST or IGST. Today it shows one GST amount for each rate, and there is no composition scheme.
+To confirm with an accountant: which of these an invoice must show, and whether it must split GST into CGST and SGST or IGST. Today it shows one GST amount for each rate, and there is no composition scheme. Also whether an invoice needs the place of supply, copies marked for the buyer and the transporter, or another title when nothing on it is taxed.
 
-Not built: print templates, effective dates, feature flags; the logo in the online shop, emails and exports.
+Printing is described in sales.md. Paper is chosen on each computer, not here.
+
+Not built: a designer for print templates, effective dates, feature flags; the logo in the online shop, emails and exports.

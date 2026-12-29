@@ -76,6 +76,21 @@
     }
 }
 
+@media print {
+    /* Next to a document that has its own paper, nothing else prints... */
+    main:has(> .paper-frame) > :not(.paper-frame) {
+        display: none;
+    }
+
+    /* A receipt printer has only black... */
+    .paper {
+        --foreground: black;
+        --muted-foreground: black;
+        --border: black;
+        color: black;
+    }
+}
+
 @layer components {
     .panel {
         @apply rounded-xl border bg-card shadow-xs;

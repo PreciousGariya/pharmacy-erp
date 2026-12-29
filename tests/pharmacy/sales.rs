@@ -395,6 +395,17 @@ async fn returns_never_exceed_the_sale_and_come_back_at_their_cost(app: Applicat
     give_back(&world.manager, "f", 4, "damaged").await.assert_created();
     give_back(&world.manager, "g", 1, "damaged").await.assert_conflict();
 
+    // A credit note lists what came back that time...
+    app.get(format!("/api/v1/sales/{sale_id}"))
+        .acting_as(&world.cashier)
+        .await
+        .assert_ok()
+        .assert_json_path("data.returns.0.items.0.quantity", json!(3))
+        .assert_json_path("data.returns.0.items.0.total", json!("15.0000"))
+        .assert_json_path("data.returns.1.items.0.sale_item_id", json!(item_id))
+        .assert_json_path("data.returns.1.items.0.quantity", json!(4))
+        .assert_json_count_at("data.returns.1.items", 1);
+
     // Parts of the money add up to exactly the money paid...
     let credited = db::query!("SELECT SUM(total), SUM(tax), SUM(cost) FROM sale_return_items")
         .select_one_as::<(
